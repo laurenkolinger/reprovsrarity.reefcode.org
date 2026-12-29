@@ -19,10 +19,8 @@ The analysis begins from the species-level coral-cover file and the site master 
 #| code-summary: "Step 1 code: read the bundled cover file (most-recent match) and the site master"
 cover_files <- sort(list.files("../../data/cover", pattern = "s2pt5.*\\.csv$", full.names = TRUE))
 cover_file <- tail(cover_files, 1)
-benthiccover <- read.csv(cover_file)
-# VINPS species names that only repeat records identified to genus (used in Step 3)
-genus_only <- genus_only_species(benthiccover |> filter(program == "VINPS"))
-benthiccover <- benthiccover |> select(year, program, site, period, coralSpecies, perccover)
+benthiccover <- read.csv(cover_file) |>
+  select(year, program, site, period, coralSpecies, perccover)
 sitedat <- read.csv("../../data/site/00_RRS_siteMaster_allSites_data.csv")
 c(cover_file = basename(cover_file), cover_rows = nrow(benthiccover), sites_listed = nrow(sitedat))
 ```
@@ -88,9 +86,7 @@ The baseline period is the first five-year group, `r earliest_year_group`. Two p
 
 ```{r step3-presence-vinps}
 #| code-summary: "Step 3 code: keep baseline-present species and in-range sites"
-# Records identified only to genus do not count as an observation of a species.
 species_yeargroup_observed <- benthiccover |>
-  filter(!coralSpecies %in% genus_only) |>
   group_by(coralSpecies, year_group) |>
   summarize(seen = max(perccover, na.rm = TRUE) > 0, .groups = "drop") |>
   filter(seen)
