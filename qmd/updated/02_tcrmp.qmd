@@ -9,7 +9,7 @@ subtitle: "Territorial Coral Reef Monitoring Program, species level, 2001 to pre
 <span style="padding:5px 16px;background:#0b2444;color:#fff;font-weight:600">Updated since publication</span>
 </p>
 
-> Olinger LK, Edmunds PJ, Levitan D, Smith TB, Lasker H, Feeley M, Mahoney L, Dahl A. Reproductive mode, but not rarity, influences population trajectories in corals. In Review 2026.
+> Olinger LK, Dahl AD, Feeley MW, Lasker HR, Levitan DR, Mahoney L, Smith TB, Edmunds PJ. Reproductive mode, but not rarity, influences population trajectories in Caribbean corals. In Review 2026.
 
 This page reruns the published TCRMP analysis on the full monitoring record rather than
 stopping at the published window. The method, the code, and the site and taxon scoping are

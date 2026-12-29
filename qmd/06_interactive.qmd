@@ -29,7 +29,7 @@ brooder <- tryCatch(compute_brooder_series(repo_root), error = function(e) NULL)
 program_colors <- c(CSUN = "#009E73", TCRMP = "#0072B2", VINPS = "#D55E00")
 ```
 
-> Olinger LK, Edmunds PJ, Levitan D, Smith TB, Lasker H, Feeley M, Mahoney L, Dahl A. Reproductive mode, but not rarity, influences population trajectories in corals. In Review 2026.
+> Olinger LK, Dahl AD, Feeley MW, Lasker HR, Levitan DR, Mahoney L, Smith TB, Edmunds PJ. Reproductive mode, but not rarity, influences population trajectories in Caribbean corals. In Review 2026.
 
 This page gathers the headline results of the study and pairs them with a tool to test the one choice they rest on. The figures below show the published analysis; open any program page for the full analysis and its updated version.
 

@@ -9,7 +9,7 @@ and figures alongside the results.
 
 > Olinger LK, Dahl AD, Feeley MW, Lasker HR, Levitan DR, Mahoney L, Smith TB,
 > Edmunds PJ. Reproductive mode, but not rarity, influences population
-> trajectories in corals. In Review 2026.
+> trajectories in Caribbean corals. In Review 2026.
 
 This repo is one publication in the **Reef Code** family: the main analyses site
 [reefcode.org](https://reefcode.org), each publication on its own subdomain, and
