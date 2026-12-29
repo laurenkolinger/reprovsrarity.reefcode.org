@@ -7,6 +7,6 @@ category (factor): rarity category (Common or Rare)
 Reproductive_mode (factor): reproductive mode (Broadcaster or Brooder; blank where unknown)
 year (numeric): survey year
 site (character): survey site
-coldens (numeric): coldens
+coldens (numeric): colony density (colonies per square meter)
 yearind (numeric): years since the first survey year
-coldensLog (numeric): coldensLog
+coldensLog (numeric): log10 of colony density

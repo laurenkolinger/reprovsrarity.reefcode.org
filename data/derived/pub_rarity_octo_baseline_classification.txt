@@ -3,15 +3,15 @@ description: Baseline abundance ranking, rarity category, and reproductive mode 
 rows: 39
 
 columns:
-coralSpecies (character): coralSpecies
+coralSpecies (character): species code
 meandens (numeric): mean colony density during the baseline period (colonies per square meter)
 rank (integer): abundance rank (1 = most abundant)
-normdens (numeric): normdens
-cumsumdens (numeric): cumsumdens
+normdens (numeric): share of total baseline density
+cumsumdens (numeric): cumulative share of baseline density
 commonness (character): Common if within the top 90% of cumulative baseline abundance, otherwise Rare
 genus (character): genus
-species (character): species
-reproductive_mode (character): reproductive mode
+species (character): species, or group of species not separated in the field
+reproductive_mode (character): reproductive mode as recorded in the octocoral table
 Reproductive_mode (character): reproductive mode (Broadcaster or Brooder; blank where unknown)
-name (character): name
+name (character): full name
 grp (character): rarity category and reproductive mode

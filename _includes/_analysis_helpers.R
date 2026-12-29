@@ -169,6 +169,18 @@ excluded_taxa_table <- function(species_yeargroup_observed, baseline_taxa, taxon
     dplyr::arrange(Taxon)
 }
 
+# Species names that hold only genus-level records. The VINPS file repeats each "Agaricia spp." and
+# "Scolymia spp." record under species names of the genus, with the same cover. A species whose every
+# record above zero equals the "spp." record of its genus on the same transect was not identified to species.
+genus_only_species <- function(d) {
+  d <- d[!is.na(d$perccover) & d$perccover > 0, ]
+  id <- paste(d$date, d$site, d$period, d$replicate); genus <- sub(" .*", "", d$coralSpecies)
+  pooled <- grepl(" spp\\.$", d$coralSpecies)
+  key <- paste(genus, id, signif(d$perccover, 10))
+  copied <- tapply(key[!pooled] %in% key[pooled], d$coralSpecies[!pooled], all)
+  names(copied)[copied]
+}
+
 # Spellings in the source files, corrected before the analysis
 fix_taxon_names <- function(x) {
   fixes <- c("Orbicella franksii" = "Orbicella franksi", "Isopyhyllastrea rigida" = "Isophyllastrea rigida",

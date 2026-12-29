@@ -1,7 +1,7 @@
 "coralSpecies","meandens","rank","normdens","cumsumdens","commonness","genus","species","reproductive_mode","Reproductive_mode","name","grp"
 "efl",1.3506699751861,1,0.0992148890382178,0.0992148890382178,"Common","Eunicea","E. flexuosa","Broadcast","Broadcaster","Eunicea flexuosa","Common.Broadcaster"
 "gvm",1.30965260545906,2,0.0962019148395814,0.195416803877799,"Common","Gorgonia","G. mariae/ventalina","Broadcast","Broadcaster","Gorgonia mariae/ventalina","Common.Broadcaster"
-"phk",1.22559139784946,3,0.090027110084441,0.28544391396224,"Common","Plexaura","P. k<U+00FC>kenthali","Brood","Brooder","Plexaura k<U+00FC>kenthali","Common.Brooder"
+"phk",1.22559139784946,3,0.090027110084441,0.28544391396224,"Common","Plexaura","P. kükenthali","Brood","Brooder","Plexaura kükenthali","Common.Brooder"
 "pfpw",1.21781637717122,4,0.0894559877318058,0.374899901694046,"Common","Pseudoplexaura","P. wagenaari/flagellosa","Broadcast","Broadcaster","Pseudoplexaura wagenaari/flagellosa","Common.Broadcaster"
 "aa",1.19717121588089,5,0.0879394756124679,0.462839377306514,"Common","Antillogorgia","A. americana","Broadcast","Broadcaster","Antillogorgia americana","Common.Broadcaster"
 "plxsp",0.916666666666667,6,0.0673347177987243,0.530174095105238,"Common","Plexaura","P. sp.","Unknown","Unknown","Plexaura sp.","Unknown"

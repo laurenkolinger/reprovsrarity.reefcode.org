@@ -11,6 +11,6 @@ k (numeric): survey points that fell on the group
 N (numeric): survey points in the protocol at one site in one year
 yearind (integer): years since the first survey year
 grp (factor): rarity category and reproductive mode
-yrf (factor): yrf
-series (factor): series
+yrf (factor): survey year as a factor
+series (factor): site and group, the unit of the year-to-year correlation
 cover_pct (numeric): percent cover of the group

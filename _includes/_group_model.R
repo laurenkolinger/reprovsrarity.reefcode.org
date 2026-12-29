@@ -347,3 +347,13 @@ coef_table <- function(coefs, rows, caption, column) {
   kableExtra::kbl(t, align = c("l", "r"), caption = caption) |> style_table() |>
     kableExtra::row_spec(which(coefs$p.value < 0.05), bold = TRUE)
 }
+
+# Caption text. The updated pages hold later survey years than the paper, so their captions point to the
+# matching table or figure of the paper for comparison. Table S15 is the same on both versions.
+caption_text <- function(fmt, ...) {
+  x <- if (...length()) sprintf(fmt, ...) else fmt
+  if (identical(get0("version", ifnotfound = ""), "updated")) {
+    x <- gsub("\\((table S(?!15)[0-9]+|fig\\. S1|the [A-Za-z]+ column of Table 1)\\)", "(compare \\1 of the paper)", x, perl = TRUE)
+  }
+  x
+}

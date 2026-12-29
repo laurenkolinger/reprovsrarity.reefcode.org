@@ -19,15 +19,17 @@ The analysis begins from the species-level coral-cover file and the site master 
 #| code-summary: "Step 1 code: read the bundled cover file (most-recent match) and the site master"
 cover_files <- sort(list.files("../../data/cover", pattern = "s2pt5.*\\.csv$", full.names = TRUE))
 cover_file <- tail(cover_files, 1)
-benthiccover <- read.csv(cover_file) |>
-  select(year, program, site, period, coralSpecies, perccover)
+benthiccover <- read.csv(cover_file)
+# VINPS species names that only repeat records identified to genus (used in Step 3)
+genus_only <- genus_only_species(benthiccover |> filter(program == "VINPS"))
+benthiccover <- benthiccover |> select(year, program, site, period, coralSpecies, perccover)
 sitedat <- read.csv("../../data/site/00_RRS_siteMaster_allSites_data.csv")
 c(cover_file = basename(cover_file), cover_rows = nrow(benthiccover), sites_listed = nrow(sitedat))
 ```
 
 ## Step 2. Set the scope (publication range, sites, years, taxa)
 
-The first move is the explicit publication-range clip: every downstream step runs only on years inside `pub_range`. At the published range this clip is harmless, since the bundled file does not extend beyond it; as the cover file grows in later monitoring years, the same clip is what keeps this page reproducing the published analysis exactly. After the clip, the analysis holds the rest of the sampling design constant so that trends reflect coral change rather than changes in which reefs or taxa were surveyed: the VINPS sites established before 2006, and the coral species identified to species. It drops the fire corals (Millepora), the generic catch-all entries, the Orbicella complex placeholder, and any taxon left at the genus level. The shallow-site rule is applied where the cover joins the site depths, the same order as the original analysis.
+This step first limits the data to the years inside `pub_range`, and every later step uses only those years. The bundled file runs past 2023, the last year in the paper. The as-published page stops at 2023, and the updated page uses every year in the file. After the clip, the analysis holds the rest of the sampling design constant so that trends reflect coral change rather than changes in which reefs or taxa were surveyed: the VINPS sites established before 2006, and the coral species identified to species. It drops the fire corals (Millepora), the generic catch-all entries, the Orbicella complex placeholder, and any taxon left at the genus level. The shallow-site rule is applied where the cover joins the site depths, the same order as the original analysis.
 
 ```{r step2-scope-vinps}
 #| code-summary: "Step 2 code: clip to pub_range, then restrict sites, taxa, and depth"
@@ -86,7 +88,9 @@ The baseline period is the first five-year group, `r earliest_year_group`. Two p
 
 ```{r step3-presence-vinps}
 #| code-summary: "Step 3 code: keep baseline-present species and in-range sites"
+# Records identified only to genus do not count as an observation of a species.
 species_yeargroup_observed <- benthiccover |>
+  filter(!coralSpecies %in% genus_only) |>
   group_by(coralSpecies, year_group) |>
   summarize(seen = max(perccover, na.rm = TRUE) > 0, .groups = "drop") |>
   filter(seen)

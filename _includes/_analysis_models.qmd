@@ -47,6 +47,7 @@ caption_groups <- sprintf("%s. Left: baseline abundance distribution, taxa ranke
 #| fig-width: 11
 #| fig-height: 5.5
 #| fig-cap: !expr caption_groups
+#| fig-alt: !expr caption_groups
 group_figure(baseline, analysis_data, model_full)
 ```
 
@@ -57,7 +58,7 @@ Estimates and standard errors are in log10 odds of cover (natural-log coefficien
 ```{r tbl-program-coef}
 #| code-summary: "Step 11 code: format the coefficient table"
 fit_rows <- group_fit_rows(model_full, analysis_data)
-coef_table(coef_group, fit_rows, column = "Est. ± SE (P-value)", caption = sprintf(
+coef_table(coef_group, fit_rows, column = "Est. ± SE (P-value)", caption = caption_text(
   "Group model coefficients, %s (the %s column of Table 1). A beta-binomial mixed model related the number of survey points on the corals of each group, out of all points surveyed at a site in a year, to year, rarity category, reproductive mode, and their interactions. P values come from Wald z tests. Fit rows give the standard deviations (SD) of the site, year, and series random effects in log10 odds, the year-to-year correlation within each series, the beta-binomial dispersion, and the numbers of observations and series.", program, program))
 ```
 
@@ -66,8 +67,8 @@ coef_table(coef_group, fit_rows, column = "Est. ± SE (P-value)", caption = spri
 slope_rows <- function(s) data.frame(Group = s$Group,
   `Slope [95% CI]` = sprintf("%s [%s, %s]", fmt_num(s$Slope, 4), fmt_num(s$lo95, 4), fmt_num(s$hi95, 4)),
   SE = fmt_num(s$SE, 4), `% yr⁻¹` = fmt_num(s$pct_per_year, 1), `P-value` = fmt_p_cell(s$p.value), check.names = FALSE)
-kbl(slope_rows(group_slopes), row.names = FALSE, align = c("l", "r", "r", "r", "r"), caption =
-  "Group slopes from the group model (table S4). Slopes and their 95% confidence intervals (CI) are in log10 odds of cover per year, and P values come from Wald z tests of a slope of zero. The annual rate is 100 × (10^slope − 1), a proportional change in the odds of cover.") |>
+kbl(slope_rows(group_slopes), row.names = FALSE, align = c("l", "r", "r", "r", "r"), caption = caption_text(
+  "Group slopes from the group model (table S4). Slopes and their 95% confidence intervals (CI) are in log10 odds of cover per year, and P values come from Wald z tests of a slope of zero. The annual rate is 100 × (10<sup>slope</sup> − 1), a proportional change in the odds of cover.")) |>
   style_table() |> row_spec(which(group_slopes$p.value < 0.05), bold = TRUE)
 ```
 
@@ -85,6 +86,7 @@ caption_projection <- sprintf("%s. Cover of brooding and broadcasting corals, wi
 #| fig-width: 8
 #| fig-height: 4.5
 #| fig-cap: !expr caption_projection
+#| fig-alt: !expr caption_projection
 projection <- project_parity(model_full, analysis_data)
 projection_figure(projection, analysis_data)
 ```
@@ -104,7 +106,7 @@ coef_taxon <- coef_log10(taxon_model)
 taxon_slopes <- group_slopes_wald(taxon_model)
 taxon_rows <- c(setNames(sprintf("%s (%s)", fmt_num(taxon_slopes$pct_per_year, 1), fmt_p_cell(taxon_slopes$p.value)),
                          paste0(taxon_slopes$Group, ", % yr⁻¹")), taxon_fit_rows(taxon_model, taxon_data))
-coef_table(coef_taxon, taxon_rows, column = "Est. ± SE (P-value)", caption = sprintf(
+coef_table(coef_taxon, taxon_rows, column = "Est. ± SE (P-value)", caption = caption_text(
   "Taxon model coefficients, %s (table S5). Every taxon counts equally, so the Year coefficient is the annual change of the typical common broadcaster. Estimates and standard errors are in log10 odds of cover, with P values from Wald z tests. The rows marked %% yr⁻¹ give the annual change of the typical taxon of each group, with its P value.", program))
 ```
 
@@ -119,7 +121,7 @@ common_taxa |>
             `Cover, first (%)` = fmt_num(first, 2), `Cover, last (%)` = fmt_num(last, 2),
             `Change (%)` = ifelse(change > 0, paste0("+", fmt_num(change, 0)), fmt_num(change, 0)),
             `Share, first (%)` = fmt_num(share_first, 0), `Share, last (%)` = fmt_num(share_last, 0)) |>
-  kbl(row.names = FALSE, align = c("l", "l", rep("r", 5)), caption = sprintf(
+  kbl(row.names = FALSE, align = c("l", "l", rep("r", 5)), caption = caption_text(
     "Common taxa: change in cover and share of group cover (table S6). Mean percent cover of each common taxon over the surveyed site-years at the sites within its range, in the first five survey years (%d to %d) and the last three (%d to %d).", .y0, .y0 + 4, .y1 - 2, .y1)) |>
   style_table() |> column_spec(2, italic = TRUE)
 ```
@@ -141,11 +143,17 @@ species_table <- compute_change_metrics(cover, baseline, sitedat, earliest_year_
     `End Local Cover (%)` = ifelse(is.na(ext_end), "-", fmt_num(ext_end, 2)),
     `Start Rank` = rank_start, `End Rank` = ifelse(is.na(rank_end), "-", rank_end))
 names(.desc)[1] <- if (taxon_level == "genus") "Genus" else "Species"
-kbl(.desc, row.names = FALSE, align = c("l", "l", rep("r", 8)), caption = sprintf(
+# Taxa whose sites have no survey record in the recent period
+.recent <- unique(cover$site[cover$year >= .y1 - 2])
+.unsurveyed <- sort(Filter(function(tx) !any(cover$site[cover$taxon == tx & cover$perccover > 0] %in% .recent), baseline$taxon))
+.note <- if (length(.unsurveyed) == 0) "" else sprintf(
+  " %s were recorded at baseline only at a site with no survey records in %d to %d, so their End values of zero do not indicate loss.",
+  sub(", ([^,]*)$", ", and \\1", paste(.unsurveyed, collapse = ", ")), .y1 - 2, .y1)
+kbl(.desc, row.names = FALSE, align = c("l", "l", rep("r", 8)), caption = caption_text(
   "Descriptive statistics for coral %s in the %s monitoring program (table %s). Taxa are ordered by their rank in the baseline period (%s). Rows in bold are common taxa, the top 90%% of cumulative cover in the baseline period. Start values come from the baseline period and End values from the recent period (%d to %d). A dash (-) indicates absence of the taxon.%s",
   if (taxon_level == "genus") "genera" else "species", program, c(TCRMP = "S7", VINPS = "S8", CSUN = "S9")[[program]],
   earliest_year_group, .y1 - 2, .y1,
-  if (program == "VINPS" && version == "aspublished") " Acropora cervicornis, Isophyllia sinuosa, and Pseudodiploria clivosa were recorded at baseline only at a site with no survey records in 2021 to 2023, so their End values of zero do not indicate loss." else "")) |>
+  .note)) |>
   style_table() |> column_spec(1, italic = TRUE) |> row_spec(which(species_table$commonness[order(species_table$rank_start)] == "Common"), bold = TRUE)
 ```
 
@@ -159,25 +167,25 @@ richness <- richness_trends(scoped, taxon_modes, from = if (program == "CSUN") 2
 .rich_rows <- function(r) data.frame(Measure = r$Measure,
   `Change per decade (95% CI)` = sprintf("%s (%s to %s)", .sgn(r$estimate, 2), fmt_num(r$lo95, 2), fmt_num(r$hi95, 2)),
   P = fmt_p_cell(r$p.value), `Site-years` = r$site_years, Sites = r$sites, check.names = FALSE)
-kbl(.rich_rows(richness), row.names = FALSE, align = c("l", "r", "r", "r", "r"), caption = sprintf(
+kbl(.rich_rows(richness), row.names = FALSE, align = c("l", "r", "r", "r", "r"), caption = caption_text(
   "Trends in taxonomic richness and diversity per site, %s, %d to %d (table S10). Slopes are changes per decade with 95%% confidence intervals and P values from Wald z tests.", program, richness$first[1], richness$last[1])) |>
   style_table() |> row_spec(which(richness$p.value < 0.05), bold = TRUE)
 ```
 
 ## Step 15. Refits of the group model
 
+We refit the group model in several ways, each with the random structure of the main model. The script `R/refits.R` fits these models over the years analyzed in the paper, and the table below reads its results.
+
 ```{r tbl-program-refits}
 #| code-summary: "Step 15 code: read the refits (fit by R/refits.R)"
-#| results: asis
 refits <- read.csv("../../data/results/table_S15_refits.csv", check.names = FALSE, encoding = "UTF-8")
 refits <- refits[refits$Program == program, ]
-cat("We refit the group model in several ways, each with the random structure of the main model. The script `R/refits.R` fits these models over the years analyzed in the paper, and this table reads its results.\n\n")
 .bold <- function(x, i) cell_spec(gsub("<", "&lt;", x, fixed = TRUE), bold = i, escape = FALSE)
 refits |>
   mutate(`Year × Reproductive mode` = .bold(`Year × Reproductive mode`, sig_mode), `Year × Rarity` = .bold(`Year × Rarity`, sig_rarity)) |>
   select(Refit, `Year × Reproductive mode`, `Year × Rarity`, `ΔAIC`) |>
-  kbl(align = c("l", "r", "r", "r"), escape = FALSE, row.names = FALSE, caption = sprintf(
-    "Refits of the group model, %s (table S15). Coefficients are in log10 odds per year ± SE, with P values from Wald z tests. For one species per genus, each cell gives the median coefficient over the converged fits, the 2.5th and 97.5th percentiles in brackets, and the number of fits with P < 0.05.", program)) |>
+  kbl(align = c("l", "r", "r", "r"), escape = FALSE, row.names = FALSE, caption = caption_text(
+    "Refits of the group model, %s (table S15). Coefficients are in log10 odds per year ± SE, with P values from Wald z tests. For one species per genus, each cell gives the median coefficient over the converged fits, the 2.5th and 97.5th percentiles in brackets, and the number of fits with P &lt; 0.05.", program)) |>
   style_table()
 ```
 
@@ -188,7 +196,7 @@ This step fits a linear model of log10-transformed group-mean percent cover with
 ```{r tbl-program-linear}
 #| code-summary: "Step 16 code: linear model of log10 group-mean cover"
 linear <- fit_linear_hc3(counts)
-coef_table(linear$coef, linear$rows, column = "Est. ± SE (P-value)", caption = sprintf(
+coef_table(linear$coef, linear$rows, column = "Est. ± SE (P-value)", caption = caption_text(
   "Linear model of log10 group-mean cover, %s, for comparison (table S14). Coefficients, HC3 standard errors, and P values (t tests).", program))
 ```
 
@@ -198,7 +206,7 @@ We checked the group model with simulated quantile residuals from 1,000 simulati
 
 ```{r caption-program-diagnostics}
 #| include: false
-caption_diagnostics <- sprintf("Diagnostics for the group model, %s (fig. S1). From left to right: quantile-quantile plot against the uniform distribution, with the Kolmogorov-Smirnov test of uniformity, the dispersion test (ratio of observed to simulated variance), and the observed and expected numbers of zeros; residuals against the rank of the fixed-effect prediction; residuals against year; and residuals by group. Red lines are the 0.25, 0.5, and 0.75 quantiles. Residuals from the same year or series move together, so waves along year are expected.", program)
+caption_diagnostics <- caption_text("Diagnostics for the group model, %s (fig. S1). From left to right: quantile-quantile plot against the uniform distribution, with the Kolmogorov-Smirnov test of uniformity, the dispersion test (ratio of observed to simulated variance), and the observed and expected numbers of zeros; residuals against the rank of the fixed-effect prediction; residuals against year; and residuals by group. Red lines are the 0.25, 0.5, and 0.75 quantiles. Residuals from the same year or series move together, so waves along year are expected.", program)
 ```
 
 ```{r fig-program-diagnostics}
@@ -206,6 +214,7 @@ caption_diagnostics <- sprintf("Diagnostics for the group model, %s (fig. S1). F
 #| fig-width: 12
 #| fig-height: 3.6
 #| fig-cap: !expr caption_diagnostics
+#| fig-alt: !expr caption_diagnostics
 diagnostics <- dharma_check(model_full, analysis_data)
 dharma_plot(diagnostics)
 ```
@@ -217,7 +226,7 @@ The models run only on taxa recorded during the baseline period, so that a model
 ```{r tbl-program-excluded}
 #| code-summary: "Step 18 code: taxa observed but absent from the baseline period"
 excluded <- excluded_taxa_table(yeargroup_observed, baseline$taxon, "taxon")
-kbl(excluded, row.names = FALSE, align = c("l", "r"), caption = sprintf(
+kbl(excluded, row.names = FALSE, align = c("l", "r"), caption = caption_text(
   "Taxa excluded from the trend analyses because they were not recorded during the baseline period, %s (table S13). The year is the first year of the five-year period in which the taxon was first observed.", earliest_year_group)) |>
   style_table() |> column_spec(1, italic = TRUE)
 ```

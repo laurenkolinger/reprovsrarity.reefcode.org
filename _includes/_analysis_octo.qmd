@@ -217,7 +217,7 @@ The left panel ranks taxa by baseline density and colors each by group. The righ
 #| code-summary: "Step 11 code: build the two-panel figure"
 #| fig-width: 11
 #| fig-height: 6
-#| fig-cap: "Octocoral colony density patterns by abundance rank and reproductive mode from H. R. Lasker's monitoring program at three sites on the southern shore of St. John (fig. S2). Left: baseline species abundance distributions for all taxa, ranked by mean colony density during the baseline period. Gray bars show the taxa of unknown reproductive mode, which count toward the 90% cutoff and are left out of the model. Right: temporal trends of log₁₀-transformed colony density. Model-derived trends are indicated by the colored lines, with shading representing 95% confidence intervals."
+#| fig-cap: "Octocoral colony density patterns by abundance rank and reproductive mode from H. R. Lasker's monitoring program at three sites on the southern shore of St. John (fig. S2). Left: baseline species abundance distributions for all taxa, ranked by mean colony density during the baseline period. Gray bars show the taxa of unknown reproductive mode, which count toward the 90% cutoff and are left out of the model. Right: temporal trends of log10-transformed colony density. Model-derived trends are indicated by the colored lines, with shading representing 95% confidence intervals."
 sad_df <- baseline |> arrange(rank) |> mutate(name = factor(name, levels = rev(name)), grp = factor(grp, levels = names(palette_octo)))
 p_sad <- ggplot(sad_df, aes(name, meandens, fill = grp)) + geom_col(width = 0.85) +
   scale_fill_manual(values = palette_octo, labels = label_octo, name = NULL) + coord_flip() +
@@ -267,7 +267,7 @@ kbl(coef_tbl, align = c("l", "r"), caption = "Linear model results for octocoral
 #| code-summary: "Step 12 code: the four group slopes"
 group_slopes |>
   transmute(Group, Slope = num(Slope, 4), SE = num(SE, 4), `% yr⁻¹` = num(pct_per_year, 1), `P-value` = pval(p.value)) |>
-  kbl(align = c("l", "r", "r", "r", "r"), caption = "Octocoral group slopes in log₁₀ colony density per year, with robust standard errors and annual rates.") |>
+  kbl(align = c("l", "r", "r", "r", "r"), caption = "Octocoral group slopes in log10 colony density per year, with robust standard errors and annual rates.") |>
   kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) |>
   row_spec(which(group_slopes$p.value < 0.05), bold = TRUE)
 ```
@@ -292,6 +292,6 @@ rdata_file <- save_program_rdata(program, version, list(
 #| code-summary: "Step 14 code: diagnostics of the linear model"
 #| fig-width: 11
 #| fig-height: 3.5
-#| fig-cap: "Diagnostics of the octocoral linear model of log₁₀ colony density (fig. S1, E to G). From left to right: residuals against fitted values, normal quantile-quantile plot of standardized residuals, and histogram of standardized residuals with a kernel density estimate (blue line)."
+#| fig-cap: "Diagnostics of the octocoral linear model of log10 colony density (fig. S1, E to G). From left to right: residuals against fitted values, normal quantile-quantile plot of standardized residuals, and histogram of standardized residuals with a kernel density estimate (blue line)."
 model_diagnostics_plot(model_full)
 ```

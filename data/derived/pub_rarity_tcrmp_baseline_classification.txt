@@ -6,7 +6,7 @@ columns:
 taxon (character): coral taxon (species for TCRMP and VINPS, genus for CSUN) or octocoral species
 meancov (numeric): mean percent cover during the baseline period
 rank (integer): abundance rank (1 = most abundant)
-normcov (numeric): normcov
-cumsumcov (numeric): cumsumcov
+normcov (numeric): share of total baseline cover
+cumsumcov (numeric): cumulative share of baseline cover
 commonness (character): Common if within the top 90% of cumulative baseline abundance, otherwise Rare
 Reproductive_mode (character): reproductive mode (Broadcaster or Brooder; blank where unknown)

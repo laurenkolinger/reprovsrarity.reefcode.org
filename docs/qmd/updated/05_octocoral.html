@@ -974,7 +974,7 @@ Table&nbsp;1: Taxonomic classification of the octocorals analyzed (table S12). O
 <img src="05_octocoral_files/figure-html/fig-octo-1.png" class="img-fluid figure-img" width="1056">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-octo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: Octocoral colony density patterns by abundance rank and reproductive mode from H. R. Lasker’s monitoring program at three sites on the southern shore of St.&nbsp;John (fig.&nbsp;S2). Left: baseline species abundance distributions for all taxa, ranked by mean colony density during the baseline period. Gray bars show the taxa of unknown reproductive mode, which count toward the 90% cutoff and are left out of the model. Right: temporal trends of log₁₀-transformed colony density. Model-derived trends are indicated by the colored lines, with shading representing 95% confidence intervals.
+Figure&nbsp;1: Octocoral colony density patterns by abundance rank and reproductive mode from H. R. Lasker’s monitoring program at three sites on the southern shore of St.&nbsp;John (fig.&nbsp;S2). Left: baseline species abundance distributions for all taxa, ranked by mean colony density during the baseline period. Gray bars show the taxa of unknown reproductive mode, which count toward the 90% cutoff and are left out of the model. Right: temporal trends of log10-transformed colony density. Model-derived trends are indicated by the colored lines, with shading representing 95% confidence intervals.
 </figcaption>
 </figure>
 </div>
@@ -1073,14 +1073,14 @@ Table&nbsp;2: Linear model results for octocoral colony density trends at three 
 <summary>Step 12 code: the four group slopes</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>group_slopes <span class="sc">|&gt;</span></span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(Group, <span class="at">Slope =</span> <span class="fu">num</span>(Slope, <span class="dv">4</span>), <span class="at">SE =</span> <span class="fu">num</span>(SE, <span class="dv">4</span>), <span class="st">`</span><span class="at">% yr⁻¹</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">num</span>(pct_per_year, <span class="dv">1</span>), <span class="st">`</span><span class="at">P-value</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">pval</span>(p.value)) <span class="sc">|&gt;</span></span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kbl</span>(<span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>), <span class="at">caption =</span> <span class="st">"Octocoral group slopes in log₁₀ colony density per year, with robust standard errors and annual rates."</span>) <span class="sc">|&gt;</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kbl</span>(<span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>), <span class="at">caption =</span> <span class="st">"Octocoral group slopes in log10 colony density per year, with robust standard errors and annual rates."</span>) <span class="sc">|&gt;</span></span>
 <span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable_styling</span>(<span class="at">bootstrap_options =</span> <span class="fu">c</span>(<span class="st">"striped"</span>, <span class="st">"hover"</span>, <span class="st">"condensed"</span>), <span class="at">full_width =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
 <span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">row_spec</span>(<span class="fu">which</span>(group_slopes<span class="sc">$</span>p.value <span class="sc">&lt;</span> <span class="fl">0.05</span>), <span class="at">bold =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div id="tbl-octo-slopes" class="cell quarto-float quarto-figure quarto-figure-center">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-octo-slopes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;3: Octocoral group slopes in log₁₀ colony density per year, with robust standard errors and annual rates.
+Table&nbsp;3: Octocoral group slopes in log10 colony density per year, with robust standard errors and annual rates.
 </figcaption>
 <div aria-describedby="tbl-octo-slopes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -1149,7 +1149,7 @@ Table&nbsp;3: Octocoral group slopes in log₁₀ colony density per year, with 
 <img src="05_octocoral_files/figure-html/fig-octo-diagnostics-1.png" class="img-fluid figure-img" width="1056">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-octo-diagnostics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2: Diagnostics of the octocoral linear model of log₁₀ colony density (fig.&nbsp;S1, E to G). From left to right: residuals against fitted values, normal quantile-quantile plot of standardized residuals, and histogram of standardized residuals with a kernel density estimate (blue line).
+Figure&nbsp;2: Diagnostics of the octocoral linear model of log10 colony density (fig.&nbsp;S1, E to G). From left to right: residuals against fitted values, normal quantile-quantile plot of standardized residuals, and histogram of standardized residuals with a kernel density estimate (blue line).
 </figcaption>
 </figure>
 </div>

@@ -27,7 +27,7 @@ c(cover_file = basename(cover_file), cover_rows = nrow(benthiccover), sites_list
 
 ## Step 2. Set the scope (publication range, sites, years, taxa)
 
-The first move is the explicit publication-range clip: every downstream step runs only on years inside `pub_range`. At the published range this clip is harmless, since the bundled file does not extend beyond it; as the cover file grows in later monitoring years, the same clip is what keeps this page reproducing the published analysis exactly. After the clip, the analysis holds the rest of the sampling design constant so that trends reflect coral change rather than changes in which reefs or taxa were surveyed: the shallow TCRMP sites established before 2006, the annual surveys, and the coral species identified to species. It drops the fire corals (Millepora), the generic catch-all entries, the Orbicella complex placeholder, and any taxon left at the genus level. The site scope comes first, because the cover scope depends on the surviving site list.
+This step first limits the data to the years inside `pub_range`, and every later step uses only those years. The bundled file runs past 2023, the last year in the paper. The as-published page stops at 2023, and the updated page uses every year in the file. After the clip, the analysis holds the rest of the sampling design constant so that trends reflect coral change rather than changes in which reefs or taxa were surveyed: the shallow TCRMP sites established before 2006, the annual surveys, and the coral species identified to species. It drops the fire corals (Millepora), the generic catch-all entries, the Orbicella complex placeholder, and any taxon left at the genus level. The site scope comes first, because the cover scope depends on the surviving site list.
 
 ```{r step2-scope-tcrmp}
 #| code-summary: "Step 2 code: clip to pub_range, then restrict sites, taxa"
@@ -88,7 +88,7 @@ The baseline period is the first five-year group, `r earliest_year_group`. Two p
 ```{r step3-presence-tcrmp}
 #| code-summary: "Step 3 code: keep baseline-present species and in-range sites"
 # Every observed species x year-group (cover > 0), captured before the baseline filter so the
-# excluded-taxa table (Step 15) can list taxa seen but absent from the baseline community.
+# excluded-taxa table (Step 18) can list taxa seen but absent from the baseline community.
 species_yeargroup_observed <- benthiccover |>
   group_by(coralSpecies, year_group) |>
   summarize(seen = max(perccover, na.rm = TRUE) > 0, .groups = "drop") |>
