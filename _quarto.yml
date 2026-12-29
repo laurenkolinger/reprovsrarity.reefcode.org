@@ -2,8 +2,8 @@ project:
   type: website
   output-dir: docs
   resources:
-    - CNAME
-    - data/downloads        # original imported datasets, clipped to each analysis year range, + metadata
+    - /CNAME
+    - /data/downloads       # original imported datasets, clipped to each analysis year range, + metadata
   render:
     - qmd/00_overview.qmd
     - qmd/aspublished/02_tcrmp.qmd

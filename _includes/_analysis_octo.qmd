@@ -1,6 +1,6 @@
 
 ```{r stream-setup-octo}
-#| code-summary: "Setup: packages, color palette"
+#| code-summary: "Setup: packages, color palette, labels"
 suppressWarnings(suppressPackageStartupMessages({
   library(tidyverse)
   library(sandwich)
@@ -10,28 +10,38 @@ suppressWarnings(suppressPackageStartupMessages({
   library(kableExtra)
 }))
 
-palette_grp <- c(
+source("../../_includes/_analysis_helpers.R")
+
+palette_octo <- c(
   "Common.Broadcaster" = "#0072B2", "Rare.Broadcaster" = "#56B4E9",
-  "Common.Brooder"     = "#D55E00", "Rare.Brooder"     = "#E69F00"
+  "Common.Brooder"     = "#D55E00", "Rare.Brooder"     = "#E69F00", "Unknown" = "grey78"
 )
-label_grp <- c(
+label_octo <- c(
   "Common.Broadcaster" = "Common broadcaster", "Rare.Broadcaster" = "Rare broadcaster",
-  "Common.Brooder"     = "Common brooder",     "Rare.Brooder"     = "Rare brooder"
+  "Common.Brooder"     = "Common brooder",     "Rare.Brooder"     = "Rare brooder", "Unknown" = "Mode unknown"
 )
+# Model terms, and the number format of the paper
+octo_terms <- c("(Intercept)" = "Intercept", "yearind" = "Year", "categoryRare" = "Rarity (rare)",
+  "Reproductive_modeBrooder" = "Reproductive mode (brooder)", "yearind:categoryRare" = "Year × Rarity",
+  "yearind:Reproductive_modeBrooder" = "Year × Reproductive mode",
+  "categoryRare:Reproductive_modeBrooder" = "Rarity × Reproductive mode",
+  "yearind:categoryRare:Reproductive_modeBrooder" = "Year × Rarity × Reproductive mode")
+num <- function(x, k) sub("^-", "−", formatC(x, format = "f", digits = k))
+pval <- function(p) ifelse(p < 0.001, "< 0.001", formatC(p, format = "f", digits = 3))
 ```
 
-## Step 1 — Read the octocoral survey data
+## Step 1. Read the octocoral survey data
 
-The analysis begins from the colony survey file and the species-code table, both bundled collaborator data from the Lasker octocoral program (a standalone survey, not the RRS benthic cover section). The survey file holds one row per recorded colony: a census year, a site, a transect, a quadrat, a species code, and a living-tissue size class. The species-code table maps each code to a name and a reproductive mode.
+The analysis begins from the colony survey file and a table of the reproductive mode of each taxon, both bundled collaborator data from the Lasker octocoral program (a standalone survey, not the RRS benthic cover section). The survey file holds one row per recorded colony: a census year, a site, a transect, a quadrat, a species code, and a living-tissue size class. The modes table maps each species code to a name and a reproductive mode.
 
 ```{r step1-read-octo}
-#| code-summary: "Step 1 code: read the survey file and the species codes"
+#| code-summary: "Step 1 code: read the survey file and the reproductive modes"
 surveys <- read.csv("../../data/collab/octocoral_adultSurveys_Lasker_20250409.csv")
-speciescodes <- read.csv("../../data/collab/octocoral_speciesCodes_Lasker_20250409.csv")
-c(survey_rows = nrow(surveys), codes = nrow(speciescodes))
+octo_modes <- read.csv("../../data/collab/octocoral_reproductive_modes_Lasker.csv", encoding = "UTF-8")
+c(survey_rows = nrow(surveys), taxa_with_codes = nrow(octo_modes))
 ```
 
-## Step 2 — Set the scope (publication range, sites, colonies)
+## Step 2. Set the scope (publication range, sites, colonies)
 
 The analysis keeps the columns it needs, marks each row as a counted colony, and holds the sampling design constant. The publication-range clip is the explicit first step: every downstream step runs only on years inside `pub_range`. At the published range this clip is harmless, since the bundled file does not extend beyond it; as the survey file grows in later monitoring years, the same clip is what keeps this page reproducing the published analysis exactly. After the clip, the analysis drops the sites and the one off-schedule survey that fall outside the comparison window, and marks a row as a colony when a living-tissue size class was recorded.
 
@@ -50,7 +60,7 @@ octo <- surveys |>
 c(rows = nrow(octo), sites = n_distinct(octo$site), species_codes = n_distinct(octo$coralSpecies))
 ```
 
-## Step 3 — Bin years and compute colony density
+## Step 3. Bin years and compute colony density
 
 The octocoral record uses two-year groups for the baseline. Density is the analysis-ready measure: colonies counted, divided by the area of reef searched. This step counts colonies per species at each site and year, measures the area sampled from the number of quadrats searched, and divides to get colonies per square meter.
 
@@ -92,7 +102,7 @@ c(rows = nrow(density), species = n_distinct(density$coralSpecies))
 
 **Validation note:** the scoped dataset spans `r min(density$year)` through `r max(density$year)`, holds `r scales::comma(nrow(density))` species-site-year density records across `r n_distinct(density$site)` sites and `r n_distinct(density$coralSpecies)` octocoral species.
 
-## Step 4 — Rank baseline abundance
+## Step 4. Rank baseline abundance
 
 Each species receives its mean colony density during the baseline period. Ranking the species by that mean sets the order used in the figure and sets up the commonness split. The cumulative proportion of density measures how much of the baseline density the top species account for.
 
@@ -109,203 +119,179 @@ baseline <- density |>
 # head(baseline, 6)
 ```
 
-## Step 5 — Classify common and rare (90/10)
+## Step 5. Classify common and rare (90/10)
 
-The commonness split follows the same rule as the coral programs: the species that together hold the top 90 percent of baseline cumulative density are common, and the rest are rare.
+The commonness split follows the same rule as the coral programs: the species that together hold the top 90 percent of baseline cumulative density are common, and the rest are rare. The cut includes every taxon in the survey, whether or not its reproductive mode is known.
 
 ```{r step5-classify-octo}
 #| code-summary: "Step 5 code: split common from rare at 0.90 cumulative density"
 baseline <- baseline |>
-  mutate(commonness = ifelse(cumsumdens <= 0.90, "common", "Rare"))
+  mutate(commonness = ifelse(cumsumdens <= 0.90, "Common", "Rare"))
 table(baseline$commonness)
 ```
 
-## Step 6 — Assign reproductive mode
+## Step 6. Assign reproductive mode
 
-Each species carries a reproductive mode, brooder or broadcaster, read from the species-code table. The table records the mode as a numeric code with a confidence level. This step maps the numeric codes to brooder or broadcaster, prefers a confirmed assignment over a likely one, and joins the mode onto the baseline species. Species without a mode leave the analysis.
+A taxon is a brooder or a broadcaster only where spawning or brooding has been observed. The other taxa lack such observations or a species-level identification. They are listed as Unknown and left out of the model.
 
 ```{r step6-repro-octo}
-#| code-summary: "Step 6 code: map numeric codes to reproductive mode; join"
-codes <- speciescodes |>
-  filter(row_number() <= 69) |>
-  transmute(coralSpecies = revised.species.code, coralSpeciesName = X,
-            mode = case_when(reproductive.mode %in% c(1, 2) ~ "broadcaster",
-                             reproductive.mode %in% c(3, 4) ~ "brooder", TRUE ~ NA_character_),
-            confidence = case_when(reproductive.mode %in% c(1, 4) ~ "confirmed",
-                                   reproductive.mode %in% c(2, 3) ~ "likely", TRUE ~ NA_character_)) |>
-  filter(!is.na(mode)) |>
-  arrange(coralSpecies, match(confidence, c("confirmed", "likely"))) |>
-  group_by(coralSpecies) |> summarise(Reproductive_mode = first(mode),
-                                       coralSpeciesName = first(coralSpeciesName), .groups = "drop")
-
+#| code-summary: "Step 6 code: join the reproductive modes"
 baseline <- baseline |>
-  left_join(codes, by = "coralSpecies") |>
-  filter(Reproductive_mode %in% c("broadcaster", "brooder"))
-# with(baseline, table(Commonness = commonness, `Reproductive mode` = Reproductive_mode))
+  left_join(octo_modes, by = c("coralSpecies" = "species_code")) |>
+  mutate(Reproductive_mode = recode(reproductive_mode, "Broadcast" = "Broadcaster", "Brood" = "Brooder"),
+         name = paste(genus, sub("^[A-Z]\\. ", "", sub(" \\(including f\\. coronata\\)", "", species))),
+         grp = ifelse(Reproductive_mode == "Unknown", "Unknown", paste(commonness, Reproductive_mode, sep = ".")))
+stopifnot(!anyNA(baseline$Reproductive_mode))
 ```
 
-## Step 7 — Build the analysis dataset
+```{r tbl-octo-taxa}
+#| code-summary: "Step 6 code: format the classification table"
+.taxa <- octo_modes |> left_join(baseline |> select(coralSpecies, commonness), by = c("species_code" = "coralSpecies"))
+.n <- with(.taxa, table(factor(reproductive_mode, c("Broadcast", "Brood", "Unknown")), factor(commonness, c("Common", "Rare"))))
+.taxa |> transmute(Genus = ifelse(duplicated(genus), "", genus), Species = species, `Reproductive mode` = reproductive_mode, Octocorals = commonness) |>
+  kbl(row.names = FALSE, align = "l", caption = sprintf(
+    "Taxonomic classification of the octocorals analyzed (table S12). Octocoral taxa recorded in the surveys of H. R. Lasker's program, with their reproductive mode and rarity status. Common taxa make up the top 90%% of cumulative baseline abundance (colony density). Of the %d taxa, %d are common and %d rare. Reproductive mode is listed for the %d taxa in which spawning or brooding has been observed: %d broadcast spawn (%d common and %d rare) and %d brood (%d common and %d rare). The other %d taxa are Unknown because they lack observations of spawning or brooding or a species-level identification.",
+    nrow(.taxa), sum(.n[, "Common"]), sum(.n[, "Rare"]), sum(.n[1:2, ]), sum(.n[1, ]), .n[1, 1], .n[1, 2], sum(.n[2, ]), .n[2, 1], .n[2, 2], sum(.n[3, ]))) |>
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) |> column_spec(1:2, italic = TRUE)
+```
 
-The model works on group means. This step joins the commonness and reproductive-mode labels onto the full density series, averages density within each group at each site and year, adds a year index that starts at zero, and takes the log10 of density.
+## Step 7. Build the analysis dataset
+
+The model works on group means. This step joins the rarity class and the reproductive mode onto the full density series, averages density within each group at each site and year, adds a year index that starts at zero, and takes the log10 of density.
 
 ```{r step7-dataset-octo}
 #| code-summary: "Step 7 code: aggregate to group-site-year means"
 analysis_data <- density |>
-  inner_join(baseline |> select(coralSpecies, commonness, Reproductive_mode), by = "coralSpecies") |>
-  group_by(category = commonness, reproductive_mode = Reproductive_mode, year, site) |>
+  inner_join(baseline |> filter(Reproductive_mode != "Unknown") |> select(coralSpecies, category = commonness, Reproductive_mode),
+             by = "coralSpecies") |>
+  group_by(category, Reproductive_mode, year, site) |>
   summarise(coldens = mean(coldens, na.rm = TRUE), .groups = "drop") |>
   mutate(yearind = year - min(year), coldensLog = log10(coldens)) |>
-  filter(coldens > 0 & is.finite(coldensLog)) |>
-  # Set explicit factor references (common, broadcaster) so the coefficient names match the
-  # group-slope terms below. Without this the levels order by locale collation, which put
-  # "Rare" before "common" here and broke the slope computation.
-  mutate(category = factor(category, levels = c("common", "Rare")),
-         reproductive_mode = factor(reproductive_mode, levels = c("broadcaster", "brooder")))
+  filter(coldens > 0) |>
+  # Common taxa and broadcasters are the reference levels
+  mutate(category = factor(category, levels = c("Common", "Rare")),
+         Reproductive_mode = factor(Reproductive_mode, levels = c("Broadcaster", "Brooder")))
 c(model_rows = nrow(analysis_data))
 ```
 
-## Step 8 — Fit the model
+## Step 8. Fit the model
 
-The model predicts log10 colony density from year, commonness, reproductive mode, and every interaction among them. Common and broadcaster are the reference levels.
+The model relates log10 colony density to year, rarity, reproductive mode, and every interaction among them. It is the linear model used for coral cover in table S14.
 
 ```{r step8-fit-octo}
-#| code-summary: "Step 8 code: fit the three-way interaction model"
-model_full <- lm(coldensLog ~ yearind * category * reproductive_mode, data = analysis_data)
+#| code-summary: "Step 8 code: fit the linear model"
+model_full <- lm(coldensLog ~ yearind * category * Reproductive_mode, data = analysis_data)
 ```
 
-## Step 9 — Robust standard errors
+## Step 9. Robust standard errors
 
-The residual variance differs across groups, so the analysis uses HC3 heteroscedasticity-consistent standard errors from a sandwich covariance matrix.
+The residual variance differs across groups, so the analysis uses heteroscedasticity-consistent (HC3) standard errors [@Zeileis2004].
 
 ```{r step9-robust-octo}
-#| code-summary: "Step 9 code: HC3 robust covariance and coefficient table"
+#| code-summary: "Step 9 code: HC3 covariance and coefficient table"
 vcov_hc3 <- sandwich::vcovHC(model_full, type = "HC3")
 coef_robust <- broom::tidy(lmtest::coeftest(model_full, vcov = vcov_hc3))
 ```
 
-## Step 10 — Group-specific slopes
+## Step 10. Group slopes
 
-The four group trends are linear combinations of the model coefficients, with standard errors from the robust covariance. Annual percent change back-transforms the log10 slope into a yearly rate.
+The slope of each group is the sum of its year terms, with a standard error from the robust covariance. For a slope b in log10 colony density, the annual rate is 100 × (10^b^ − 1)% per year.
 
 ```{r step10-slopes-octo}
-#| code-summary: "Step 10 code: derive the four group slopes"
+#| code-summary: "Step 10 code: slopes of the four groups"
 group_slope <- function(terms) {
-  L <- setNames(rep(0, length(coef(model_full))), names(coef(model_full)))
-  L[terms] <- 1
-  est <- sum(L * coef(model_full))
-  se <- sqrt(as.numeric(t(L) %*% vcov_hc3 %*% L))
-  tibble(Slope = est, SE = se, `Annual % change` = 100 * (10^est - 1),
-         `P-value` = 2 * pt(-abs(est / se), df = df.residual(model_full)))
+  L <- setNames(rep(0, length(coef(model_full))), names(coef(model_full))); L[terms] <- 1
+  est <- sum(L * coef(model_full)); se <- sqrt(drop(t(L) %*% vcov_hc3 %*% L))
+  tibble(Slope = est, SE = se, pct_per_year = 100 * (10^est - 1), p.value = 2 * pt(-abs(est / se), df = df.residual(model_full)))
 }
-group_slopes <- bind_rows(
-  "Common broadcaster" = group_slope("yearind"),
-  "Rare broadcaster"   = group_slope(c("yearind", "yearind:categoryRare")),
-  "Common brooder"     = group_slope(c("yearind", "yearind:reproductive_modebrooder")),
-  "Rare brooder"       = group_slope(c("yearind", "yearind:categoryRare",
-                                       "yearind:reproductive_modebrooder",
-                                       "yearind:categoryRare:reproductive_modebrooder")),
-  .id = "Group"
-)
+.y <- "yearind"; .r <- "yearind:categoryRare"; .m <- "yearind:Reproductive_modeBrooder"; .rm <- "yearind:categoryRare:Reproductive_modeBrooder"
+group_slopes <- bind_rows("Common broadcasters" = group_slope(.y), "Rare broadcasters" = group_slope(c(.y, .r)),
+  "Common brooders" = group_slope(c(.y, .m)), "Rare brooders" = group_slope(c(.y, .r, .m, .rm)), .id = "Group")
 ```
 
-## Step 11 — Figure: abundance distribution and temporal trends
+## Step 11. Figure: abundance distribution and temporal trends
 
-The figure pairs the baseline abundance distribution with the temporal trends. The left panel ranks species by baseline density and colors each by group. The right panel shows site-level group mean density over time on a log scale, with a linear fit per group.
+The left panel ranks taxa by baseline density and colors each by group. The right panel shows the mean density of each group at each site and year on a log scale, with the line of the model for each group.
 
 ```{r fig-octo}
 #| code-summary: "Step 11 code: build the two-panel figure"
 #| fig-width: 11
-#| fig-height: 5.5
-#| fig-cap: "Octocoral colony density patterns by abundance rank and reproductive mode from H. Lasker's monitoring program at 3 sites in Lameshur Bay. Left panel shows baseline species abundance distributions for the 16 most abundant taxa, ranked by mean colony density during baseline periods. Right panel displays temporal trends of log₁₀-transformed colony density. Model-derived trends (slopes ± robust standard errors) are indicated by the colored lines, with shading representing 95% confidence intervals."
-title_case <- function(x) recode(x, "common" = "Common", "Rare" = "Rare",
-                                  "broadcaster" = "Broadcaster", "brooder" = "Brooder")
-sad_df <- baseline |>
-  filter(meandens > 0) |>
-  mutate(coralSpecies = factor(coralSpecies, levels = rev(baseline$coralSpecies[order(baseline$rank)])),
-         grp = interaction(title_case(commonness), title_case(Reproductive_mode)))
-p_sad <- ggplot(sad_df, aes(coralSpecies, meandens, fill = grp)) +
-  geom_col(width = 0.8) +
-  scale_fill_manual(values = palette_grp, labels = label_grp, name = NULL, drop = FALSE) +
-  coord_flip() +
-  labs(x = NULL, y = "Mean baseline colony density", title = "Baseline abundance") +
-  theme_classic(base_size = 11) +
-  theme(legend.position = "top", axis.text.y = element_text(size = 7))
+#| fig-height: 6
+#| fig-cap: "Octocoral colony density patterns by abundance rank and reproductive mode from H. R. Lasker's monitoring program at three sites on the southern shore of St. John (fig. S2). Left: baseline species abundance distributions for all taxa, ranked by mean colony density during the baseline period. Gray bars show the taxa of unknown reproductive mode, which count toward the 90% cutoff and are left out of the model. Right: temporal trends of log₁₀-transformed colony density. Model-derived trends are indicated by the colored lines, with shading representing 95% confidence intervals."
+sad_df <- baseline |> arrange(rank) |> mutate(name = factor(name, levels = rev(name)), grp = factor(grp, levels = names(palette_octo)))
+p_sad <- ggplot(sad_df, aes(name, meandens, fill = grp)) + geom_col(width = 0.85) +
+  scale_fill_manual(values = palette_octo, labels = label_octo, name = NULL) + coord_flip() +
+  labs(x = NULL, y = expression("Baseline colony density (colonies per m"^2*")"), title = "Baseline abundance") +
+  theme_classic(base_size = 11) + theme(legend.position = "bottom", axis.text.y = element_text(face = "italic", size = 7)) +
+  guides(fill = guide_legend(nrow = 2))
 
-trend_df <- analysis_data |> mutate(grp = interaction(title_case(category), title_case(reproductive_mode)))
-p_trend <- ggplot(trend_df, aes(year, coldens, color = grp, fill = grp)) +
-  geom_jitter(shape = 21, color = "black", alpha = 0.2, width = 0.25, height = 0, show.legend = FALSE) +
-  geom_smooth(method = "lm", formula = y ~ x, se = TRUE, alpha = 0.15, linewidth = 0.8) +
-  scale_color_manual(values = palette_grp, labels = label_grp, name = NULL, drop = FALSE) +
-  scale_fill_manual(values = palette_grp, labels = label_grp, name = NULL, drop = FALSE) +
-  scale_y_log10() + annotation_logticks(sides = "l", color = "grey70") +
-  labs(x = "Year", y = "Colony density (log scale)", title = "Temporal trends") +
-  theme_classic(base_size = 11) +
-  theme(legend.position = "top", axis.text.x = element_text(angle = 45, hjust = 1))
+trend_df <- analysis_data |> mutate(grp = interaction(category, Reproductive_mode),
+                                    site = recode(site, "Europa" = "Europa Bay", "Grootpan" = "Grootpan Bay"))
+line_df <- expand.grid(yearind = seq(0, max(analysis_data$yearind), length.out = 101), category = levels(analysis_data$category),
+                       Reproductive_mode = levels(analysis_data$Reproductive_mode))
+X <- model.matrix(~ yearind * category * Reproductive_mode, line_df)
+.eta <- drop(X %*% coef(model_full)); .se <- sqrt(rowSums((X %*% vcov_hc3) * X)); .crit <- qt(0.975, df.residual(model_full))
+line_df <- line_df |> mutate(year = min(analysis_data$year) + yearind, grp = interaction(category, Reproductive_mode),
+                             fit = 10^.eta, lo = 10^(.eta - .crit * .se), hi = 10^(.eta + .crit * .se))
+p_trend <- ggplot(trend_df, aes(year, color = grp)) +
+  geom_ribbon(data = line_df, aes(ymin = lo, ymax = hi, fill = grp), color = NA, alpha = 0.22, show.legend = FALSE) +
+  geom_line(data = line_df, aes(y = fit), linewidth = 1, show.legend = FALSE) +
+  geom_point(aes(y = coldens, shape = site), size = 1.8, position = position_jitter(width = 0.25, height = 0, seed = 7)) +
+  scale_color_manual(values = palette_octo, guide = "none") + scale_fill_manual(values = palette_octo) + scale_shape_discrete(name = NULL) +
+  scale_y_log10() + annotation_logticks(sides = "l", color = "grey70") + scale_x_continuous(breaks = scales::breaks_width(2)) +
+  labs(x = "Year", y = expression("Colony density (colonies per m"^2*", log scale)"), title = "Temporal trends") +
+  theme_classic(base_size = 11) + theme(legend.position = "bottom")
 
-p_sad + p_trend
+p_sad + p_trend + plot_layout(widths = c(1.15, 1))
 ```
 
-## Step 12 — Table: model coefficients
+## Step 12. Tables: model coefficients and group slopes
 
-The table reports the model coefficients with HC3 robust standard errors and p-values. Bold marks terms significant at p less than 0.05.
+Bold marks P < 0.05.
 
 ```{r tbl-octo-coef}
-#| code-summary: "Step 12 code: format the coefficient table and the group slopes"
-term_labels <- c(
-  "(Intercept)" = "Intercept", "yearind" = "Year",
-  "categoryRare" = "Rarity", "reproductive_modebrooder" = "Repro. mode (brooder)",
-  "yearind:categoryRare" = "Year x Rarity", "yearind:reproductive_modebrooder" = "Year x Repro. mode",
-  "categoryRare:reproductive_modebrooder" = "Rarity x Repro. mode",
-  "yearind:categoryRare:reproductive_modebrooder" = "Year x Rarity x Repro. mode"
-)
-coef_tbl <- coef_robust |>
-  transmute(Predictor = term_labels[term],
-            `Estimate (SE)` = sprintf("%.3f (%.3f)", estimate, std.error),
-            `P-value` = ifelse(p.value < 0.001, "< 0.001", sprintf("%.3f", p.value)),
-            .sig = p.value < 0.05)
-
-kbl(coef_tbl |> select(-.sig), align = c("l", "r", "r"),
-    caption = "Linear model results for octocoral colony density trends at three sites in Lameshur Bay, St. John. The table lists the slope estimates (± robust standard errors) for each reproductive mode group (brooders and broadcasters) across the three sites. The p-values indicate the significance of the temporal trends for each group.") |>
+#| code-summary: "Step 12 code: format the coefficient table"
+.s <- summary(model_full); .k <- ifelse(grepl("yearind", coef_robust$term), 4, 3)
+coef_tbl <- bind_rows(
+  tibble(Predictor = unname(octo_terms[coef_robust$term]),
+         v = mapply(function(e, s, p, k) sprintf("%s ± %s (%s)", num(e, k), num(s, k), pval(p)), coef_robust$estimate, coef_robust$std.error, coef_robust$p.value, .k)),
+  tibble(Predictor = c("Adj. R²", "Observations", "RSE", "df"),
+         v = c(num(.s$adj.r.squared, 3), nobs(model_full), num(.s$sigma, 3), df.residual(model_full))))
+names(coef_tbl)[2] <- "Est. ± SE (P-value)"
+kbl(coef_tbl, align = c("l", "r"), caption = "Linear model results for octocoral colony density trends at three sites on the southern shore of St. John (table S11). The table lists the model coefficients (± robust standard errors) for year, rarity category, reproductive mode, and their interactions, with common taxa and broadcasters as the reference levels.") |>
   kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) |>
-  row_spec(which(coef_tbl$.sig), bold = TRUE)
+  row_spec(which(coef_robust$p.value < 0.05), bold = TRUE)
 ```
 
 ```{r tbl-octo-slopes}
 #| code-summary: "Step 12 code: the four group slopes"
 group_slopes |>
-  mutate(Slope = sprintf("%.4f", Slope), SE = sprintf("%.4f", SE),
-         `Annual % change` = sprintf("%.2f", `Annual % change`),
-         `P-value` = ifelse(`P-value` < 0.001, "< 0.001", sprintf("%.3f", `P-value`))) |>
-  kbl(align = c("l", "r", "r", "r", "r"),
-      caption = "Group-specific temporal slopes (octocorals), with robust SEs and annual percent change.") |>
-  kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
+  transmute(Group, Slope = num(Slope, 4), SE = num(SE, 4), `% yr⁻¹` = num(pct_per_year, 1), `P-value` = pval(p.value)) |>
+  kbl(align = c("l", "r", "r", "r", "r"), caption = "Octocoral group slopes in log₁₀ colony density per year, with robust standard errors and annual rates.") |>
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) |>
+  row_spec(which(group_slopes$p.value < 0.05), bold = TRUE)
 ```
 
-## Step 13 — Save the analysis objects
+## Step 13. Save the analysis objects
 
-The octocoral analysis keeps the same abundance table it already builds above. Like the coral programs, it now also writes its analysis objects to a timestamped RData file under `data/rdata/`, tagged with the program and the version (as published or updated) so the two ranges never overwrite each other. The manuscript-values page reads the octocoral study window and the octocoral group slopes from this saved file.
+The analysis objects go to a timestamped RData file under `data/rdata/`, tagged with the program and the version, so the two versions of the page never overwrite each other. The manuscript-values page reads its octocoral numbers from this file.
 
 ```{r save-rdata-octo}
 #| code-summary: "Step 13 code: save the key objects to a timestamped RData"
 #| include: false
-source("../../_includes/_analysis_helpers.R")
-if (!exists("version")) version <- "unversioned"
 rdata_file <- save_program_rdata(program, version, list(
-  baseline = baseline, analysis_data = analysis_data, model_full = model_full,
-  vcov_hc3 = vcov_hc3, coef_robust = coef_robust, group_slopes = group_slopes,
-  species_table = baseline, pub_range = pub_range, program = program,
+  baseline = as.data.frame(baseline), analysis_data = as.data.frame(analysis_data), model_full = model_full, vcov_hc3 = vcov_hc3,
+  coef_robust = as.data.frame(coef_robust), group_slopes = as.data.frame(group_slopes), pub_range = pub_range, program = program,
   taxon_level = taxon_level, version = version, earliest_year_group = earliest_year_group
 ))
 ```
 
-## Step 14 — SI figure: model diagnostics
-
-The octocoral coefficient table uses the same HC3 robust standard errors as the coral programs. These diagnostic panels show the residual structure that motivates them: residuals versus fitted values, a normal Q-Q plot of standardized residuals, and the residual distribution.
+## Step 14. Model diagnostics
 
 ```{r fig-octo-diagnostics}
-#| code-summary: "Step 14 code: model diagnostics from the fitted model"
+#| code-summary: "Step 14 code: diagnostics of the linear model"
 #| fig-width: 11
 #| fig-height: 3.5
-#| fig-cap: "Diagnostic plots for linear models of log₁₀-transformed coral cover. Models were fit independently for (A-C) TCRMP species-level data, (D-F) VINPS species-level data, and (G-I) CSUN genus-level data. Columns from left to right display: Residuals versus fitted values plots, which are used to assess linearity of relationships and homogeneity of variance (homoscedasticity); Normal Q-Q (quantile-quantile) plots of standardized residuals, used to assess the normality of the residuals by comparing their distribution to a theoretical normal distribution; and Histograms of standardized residuals with an overlaid kernel density estimate (blue line), providing a visual representation of the distribution of residuals, further aiding in the assessment of normality."
+#| fig-cap: "Diagnostics of the octocoral linear model of log₁₀ colony density (fig. S1, E to G). From left to right: residuals against fitted values, normal quantile-quantile plot of standardized residuals, and histogram of standardized residuals with a kernel density estimate (blue line)."
 model_diagnostics_plot(model_full)
 ```

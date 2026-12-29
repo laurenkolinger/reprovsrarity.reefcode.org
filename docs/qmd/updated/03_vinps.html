@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-09-15">
+<meta name="dcterms.date" content="2026-12-29">
 
 <title>3. VINPS (updated since publication) – Reproductive mode and rarity</title>
 <style>
@@ -56,7 +56,26 @@ div.sourceCode
 @media screen {
 pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
-</style>
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
 
 
 <script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
@@ -385,7 +404,7 @@ body.section-publications .rn-row[data-sec="publications"]{ display:flex; }
     <div>
     <div class="quarto-title-meta-heading">Last updated</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">September 15, 2026</p>
+      <p class="date">December 29, 2026</p>
     </div>
   </div>
   
@@ -403,11 +422,11 @@ body.section-publications .rn-row[data-sec="publications"]{ display:flex; }
 <blockquote class="blockquote">
 <p>Olinger LK, Dahl AD, Feeley MW, Lasker HR, Levitan DR, Mahoney L, Smith TB, Edmunds PJ. Reproductive mode, but not rarity, influences population trajectories in Caribbean corals. In Review 2026.</p>
 </blockquote>
-<p>This page reruns the published VINPS analysis on the full monitoring record rather than stopping at the published window. The method, the code, and the site and taxon scoping are identical to the published page; only the year range differs. As new monitoring years are added to the bundled cover file, this page picks them up automatically and shows how the trajectories continue.</p>
+<p>This page reruns the VINPS analysis on the full monitoring record. The method, the code, and the rules for sites and taxa are the same as on the as-published page, and only the range of years differs. When we add monitoring years to the bundled file and render the site again, the new years enter this page.</p>
 <p>The coral-cover data for this analysis comes from the Reef Code benthic cover section: <a href="https://reefcode.org/qmd/2_benthiccover/05_coral_species.html">coral species cover download</a>.</p>
 <section id="summary" class="level2">
 <h2 data-anchor-id="summary">Summary</h2>
-<p>The Virgin Islands National Park Service program records coral cover at the species level across 7 sites around St.&nbsp;John and Buck Island. The published analysis covered 2001 through 2023. This page runs the same analysis over the full bundled record, from 2001 through the most recent year available. The full analysis runs below, from the coral-cover file to the figure (<a href="#fig-vinps" class="quarto-xref">Figure&nbsp;1</a>) and the statistics table (<a href="#tbl-vinps-coef" class="quarto-xref">Table&nbsp;1</a>). Every step is folded. Open any block to read the code and the plain-language notes.</p>
+<p>The Virgin Islands National Park Service program records coral cover at the species level at 7 shallow reef sites. The paper covers 2001 to 2023. This page runs the same analysis over every year in the bundled file, so its numbers can differ from those in the paper. The full analysis runs below, from the coral-cover file to the figure (<a href="#fig-program" class="quarto-xref">Figure&nbsp;1</a>) and the coefficient table (<a href="#tbl-program-coef" class="quarto-xref">Table&nbsp;1</a>). The code of every step is folded. Open any block to read it.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Set the parameters for this version: open the range to the full bundled record</summary>
@@ -418,29 +437,20 @@ body.section-publications .rn-row[data-sec="publications"]{ display:flex; }
 </div>
 <div class="cell">
 <details class="code-fold">
-<summary>Setup: packages, color palette</summary>
+<summary>Setup: packages, model functions, color palette</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">suppressWarnings</span>(<span class="fu">suppressPackageStartupMessages</span>({</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(tidyverse)</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(sandwich)</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(lmtest)</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(broom)</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(patchwork)</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(kableExtra)</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>}))</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>palette_grp <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Common.Broadcaster"</span> <span class="ot">=</span> <span class="st">"#0072B2"</span>, <span class="st">"Rare.Broadcaster"</span> <span class="ot">=</span> <span class="st">"#56B4E9"</span>,</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Common.Brooder"</span>     <span class="ot">=</span> <span class="st">"#D55E00"</span>, <span class="st">"Rare.Brooder"</span>     <span class="ot">=</span> <span class="st">"#E69F00"</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>label_grp <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Common.Broadcaster"</span> <span class="ot">=</span> <span class="st">"Common broadcaster"</span>, <span class="st">"Rare.Broadcaster"</span> <span class="ot">=</span> <span class="st">"Rare broadcaster"</span>,</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Common.Brooder"</span>     <span class="ot">=</span> <span class="st">"Common brooder"</span>,     <span class="st">"Rare.Brooder"</span>     <span class="ot">=</span> <span class="st">"Rare brooder"</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(patchwork)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(kableExtra)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Models, number formats, figures, and the color of each group (shared by every page)</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"../../_includes/_group_model.R"</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"../../_includes/_analysis_helpers.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 </section>
-<section id="step-1-read-the-coral-cover-data" class="level2">
-<h2 data-anchor-id="step-1-read-the-coral-cover-data">Step 1 — Read the coral cover data</h2>
+<section id="step-1.-read-the-coral-cover-data" class="level2">
+<h2 data-anchor-id="step-1.-read-the-coral-cover-data">Step 1. Read the coral cover data</h2>
 <p>The analysis begins from the species-level coral-cover file and the site master table. The cover file holds one row per transect observation: a site, a year, a survey period, a coral species, and its percent cover. The site master holds each site’s program, depth, and the year monitoring began. The cover file is matched by pattern in <code>data/cover/</code>, so this step reads whichever species-level file is bundled, and the analysis grows as that file grows.</p>
 <div class="cell">
 <details class="code-fold">
@@ -462,8 +472,8 @@ body.section-publications .rn-row[data-sec="publications"]{ display:flex; }
 </div>
 </div>
 </section>
-<section id="step-2-set-the-scope-publication-range-sites-years-taxa" class="level2">
-<h2 data-anchor-id="step-2-set-the-scope-publication-range-sites-years-taxa">Step 2 — Set the scope (publication range, sites, years, taxa)</h2>
+<section id="step-2.-set-the-scope-publication-range-sites-years-taxa" class="level2">
+<h2 data-anchor-id="step-2.-set-the-scope-publication-range-sites-years-taxa">Step 2. Set the scope (publication range, sites, years, taxa)</h2>
 <p>The first move is the explicit publication-range clip: every downstream step runs only on years inside <code>pub_range</code>. At the published range this clip is harmless, since the bundled file does not extend beyond it; as the cover file grows in later monitoring years, the same clip is what keeps this page reproducing the published analysis exactly. After the clip, the analysis holds the rest of the sampling design constant so that trends reflect coral change rather than changes in which reefs or taxa were surveyed: the VINPS sites established before 2006, and the coral species identified to species. It drops the fire corals (Millepora), the generic catch-all entries, the Orbicella complex placeholder, and any taxon left at the genus level. The shallow-site rule is applied where the cover joins the site depths, the same order as the original analysis.</p>
 <div class="cell">
 <details class="code-fold">
@@ -480,9 +490,9 @@ body.section-publications .rn-row[data-sec="publications"]{ display:flex; }
 <span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>benthiccover <span class="ot">&lt;-</span> benthiccover <span class="sc">|&gt;</span></span>
 <span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(program <span class="sc">==</span> <span class="st">"VINPS"</span>)</span>
 <span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Taxa: fix one spelling, drop non-species and non-coral entries, keep shallow scoped sites.</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Taxa: correct spellings, drop non-species and non-coral entries, keep shallow scoped sites.</span></span>
 <span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>benthiccover <span class="ot">&lt;-</span> benthiccover <span class="sc">|&gt;</span></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">coralSpecies =</span> <span class="fu">ifelse</span>(coralSpecies <span class="sc">==</span> <span class="st">"Orbicella franksii"</span>, <span class="st">"Orbicella franksi"</span>, coralSpecies)) <span class="sc">|&gt;</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">coralSpecies =</span> <span class="fu">fix_taxon_names</span>(coralSpecies)) <span class="sc">|&gt;</span></span>
 <span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(</span>
 <span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    <span class="sc">!</span>coralSpecies <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Millepora alcicornis"</span>, <span class="st">"Millepora complanata"</span>, <span class="st">"Millepora squarrosa"</span>,</span>
 <span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>                         <span class="st">"Coral spp."</span>, <span class="st">"Branching Porites spp."</span>, <span class="st">"Juvenile coral spp."</span>, <span class="st">"Orbicella species complex"</span>),</span>
@@ -501,8 +511,8 @@ body.section-publications .rn-row[data-sec="publications"]{ display:flex; }
 </div>
 <p><strong>Validation note:</strong> the scoped dataset spans 2001 through 2024, holds 144,893 transect records across 7 VINPS sites and 49 coral species.</p>
 </section>
-<section id="step-3-bin-years-and-set-the-baseline-period" class="level2">
-<h2 data-anchor-id="step-3-bin-years-and-set-the-baseline-period">Step 3 — Bin years and set the baseline period</h2>
+<section id="step-3.-bin-years-and-set-the-baseline-period" class="level2">
+<h2 data-anchor-id="step-3.-bin-years-and-set-the-baseline-period">Step 3. Bin years and set the baseline period</h2>
 <p>The analysis compares a baseline period to the full record. It bins the survey years into five-year groups and treats the first group as the baseline. Binning smooths the year-to-year noise in the baseline abundance ranking without changing the annual data used later in the model. The helper below builds the five-year groups from the data range and labels each year with its group.</p>
 <div class="cell">
 <details class="code-fold">
@@ -534,19 +544,21 @@ body.section-publications .rn-row[data-sec="publications"]{ display:flex; }
 <span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>spp_in_baseline <span class="ot">&lt;-</span> species_yeargroup_observed <span class="sc">|&gt;</span></span>
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(year_group <span class="sc">==</span> earliest_year_group) <span class="sc">|&gt;</span></span>
 <span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pull</span>(coralSpecies) <span class="sc">|&gt;</span> <span class="fu">unique</span>()</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>benthiccover <span class="ot">&lt;-</span> benthiccover <span class="sc">|&gt;</span> <span class="fu">filter</span>(coralSpecies <span class="sc">%in%</span> spp_in_baseline)</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>in_range <span class="ot">&lt;-</span> benthiccover <span class="sc">|&gt;</span></span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(coralSpecies, site) <span class="sc">|&gt;</span></span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="at">seen =</span> <span class="fu">max</span>(perccover, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">&gt;</span> <span class="dv">0</span>, <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(seen) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">key =</span> <span class="fu">paste</span>(coralSpecies, site))</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>benthiccover <span class="ot">&lt;-</span> benthiccover <span class="sc">|&gt;</span></span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">paste</span>(coralSpecies, site) <span class="sc">%in%</span> in_range<span class="sc">$</span>key)</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>benthiccover <span class="ot">&lt;-</span> benthiccover <span class="sc">|&gt;</span></span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(year_group, coralSpecies, year, site) <span class="sc">|&gt;</span></span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">perccover =</span> <span class="fu">mean</span>(perccover, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">rows =</span> <span class="fu">nrow</span>(benthiccover), <span class="at">species =</span> <span class="fu">n_distinct</span>(benthiccover<span class="sc">$</span>coralSpecies))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Copy of every scoped taxon, kept for the richness trends (Step 14).</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>scoped <span class="ot">&lt;-</span> benthiccover <span class="sc">|&gt;</span> <span class="fu">select</span>(coralSpecies, year, site, perccover)</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>benthiccover <span class="ot">&lt;-</span> benthiccover <span class="sc">|&gt;</span> <span class="fu">filter</span>(coralSpecies <span class="sc">%in%</span> spp_in_baseline)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>in_range <span class="ot">&lt;-</span> benthiccover <span class="sc">|&gt;</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(coralSpecies, site) <span class="sc">|&gt;</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="at">seen =</span> <span class="fu">max</span>(perccover, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">&gt;</span> <span class="dv">0</span>, <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(seen) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">key =</span> <span class="fu">paste</span>(coralSpecies, site))</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>benthiccover <span class="ot">&lt;-</span> benthiccover <span class="sc">|&gt;</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">paste</span>(coralSpecies, site) <span class="sc">%in%</span> in_range<span class="sc">$</span>key)</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>benthiccover <span class="ot">&lt;-</span> benthiccover <span class="sc">|&gt;</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(year_group, coralSpecies, year, site) <span class="sc">|&gt;</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">perccover =</span> <span class="fu">mean</span>(perccover, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">rows =</span> <span class="fu">nrow</span>(benthiccover), <span class="at">species =</span> <span class="fu">n_distinct</span>(benthiccover<span class="sc">$</span>coralSpecies))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>   rows species 
@@ -554,8 +566,8 @@ body.section-publications .rn-row[data-sec="publications"]{ display:flex; }
 </div>
 </div>
 </section>
-<section id="step-4-rank-baseline-abundance" class="level2">
-<h2 data-anchor-id="step-4-rank-baseline-abundance">Step 4 — Rank baseline abundance</h2>
+<section id="step-4.-rank-baseline-abundance" class="level2">
+<h2 data-anchor-id="step-4.-rank-baseline-abundance">Step 4. Rank baseline abundance</h2>
 <p>Each species receives its mean percent cover during the baseline period. Ranking the species by that mean sets the order used in the figure and sets up the commonness split. The cumulative proportion of cover, summed down the ranked list, measures how much of the reef’s baseline cover the top species account for.</p>
 <div class="cell">
 <details class="code-fold">
@@ -573,9 +585,9 @@ body.section-publications .rn-row[data-sec="publications"]{ display:flex; }
 </details>
 </div>
 </section>
-<section id="step-5-classify-common-and-rare-9010" class="level2">
-<h2 data-anchor-id="step-5-classify-common-and-rare-9010">Step 5 — Classify common and rare (90/10)</h2>
-<p>The commonness split follows one rule: the species that together hold the top 90 percent of baseline cumulative cover are common, and the rest are rare. The manuscript identified 0.90 through a sliding-window analysis as the strictest rarity definition that leaves the temporal slopes stable.</p>
+<section id="step-5.-classify-common-and-rare-9010" class="level2">
+<h2 data-anchor-id="step-5.-classify-common-and-rare-9010">Step 5. Classify common and rare (90/10)</h2>
+<p>The commonness split follows one rule: the species that together hold the top 90 percent of baseline cumulative cover are common, and the rest are rare. The paper set the 90% threshold through a sliding-window analysis as the strictest rarity definition that leaves the temporal slopes stable.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Step 5 code: split common from rare at 0.90 cumulative cover</summary>
@@ -590,223 +602,192 @@ Common   Rare
 </div>
 </div>
 </section>
-<section id="step-6-assign-reproductive-mode" class="level2">
-<h2 data-anchor-id="step-6-assign-reproductive-mode">Step 6 — Assign reproductive mode</h2>
+<section id="step-6.-assign-reproductive-mode" class="level2">
+<h2 data-anchor-id="step-6.-assign-reproductive-mode">Step 6. Assign reproductive mode</h2>
 <p>Each species carries a reproductive mode, brooder or broadcaster. The assignment reads a compiled trait table, drops unknown entries, and joins the mode onto the baseline species. A second trait table fills any species the first leaves unassigned. Species that still lack a mode after both sources leave the analysis, because the model compares brooders to broadcasters and cannot place an unassigned species.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Step 6 code: join reproductive mode from two trait tables</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>repro1 <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"../../data/collab/reproMode_coralSpecies_Mahoney_20250108.csv"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">coralSpecies =</span> Species) <span class="sc">|&gt;</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">coralSpecies =</span> <span class="fu">fix_taxon_names</span>(Species), Reproductive_mode) <span class="sc">|&gt;</span></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(Reproductive_mode <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Brooder"</span>, <span class="st">"Broadcaster"</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(coralSpecies, Reproductive_mode)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>()</span>
 <span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>repro2 <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"../../data/collab/reproMode_coralSpecies_Olinger_20250108.csv"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(Reproductive_mode <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Brooder"</span>, <span class="st">"Broadcaster"</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(coralSpecies, Reproductive_mode)</span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>baseline <span class="ot">&lt;-</span> baseline <span class="sc">|&gt;</span></span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(repro1, <span class="at">by =</span> <span class="st">"coralSpecies"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(repro2, <span class="at">by =</span> <span class="st">"coralSpecies"</span>, <span class="at">suffix =</span> <span class="fu">c</span>(<span class="st">""</span>, <span class="st">".2"</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Reproductive_mode =</span> <span class="fu">coalesce</span>(Reproductive_mode, Reproductive_mode<span class="fl">.2</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>Reproductive_mode<span class="fl">.2</span>) <span class="sc">|&gt;</span></span>
-<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(Reproductive_mode <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Brooder"</span>, <span class="st">"Broadcaster"</span>))</span>
-<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="co"># with(baseline, table(Commonness = commonness, `Reproductive mode` = Reproductive_mode))</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">coralSpecies =</span> <span class="fu">fix_taxon_names</span>(coralSpecies), Reproductive_mode) <span class="sc">|&gt;</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(Reproductive_mode <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Brooder"</span>, <span class="st">"Broadcaster"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>()</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>baseline <span class="ot">&lt;-</span> baseline <span class="sc">|&gt;</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(repro1, <span class="at">by =</span> <span class="st">"coralSpecies"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(repro2, <span class="at">by =</span> <span class="st">"coralSpecies"</span>, <span class="at">suffix =</span> <span class="fu">c</span>(<span class="st">""</span>, <span class="st">".2"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Reproductive_mode =</span> <span class="fu">coalesce</span>(Reproductive_mode, Reproductive_mode<span class="fl">.2</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>Reproductive_mode<span class="fl">.2</span>) <span class="sc">|&gt;</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(Reproductive_mode <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Brooder"</span>, <span class="st">"Broadcaster"</span>))</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="co"># with(baseline, table(Commonness = commonness, `Reproductive mode` = Reproductive_mode))</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>The remaining steps are the same for every coral program, so this step gives the taxon column one name.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Step 6 code: one column name for the taxa</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>cover <span class="ot">&lt;-</span> benthiccover <span class="sc">|&gt;</span> <span class="fu">ungroup</span>() <span class="sc">|&gt;</span> <span class="fu">rename</span>(<span class="at">taxon =</span> coralSpecies)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>baseline <span class="ot">&lt;-</span> baseline <span class="sc">|&gt;</span> <span class="fu">rename</span>(<span class="at">taxon =</span> coralSpecies)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>scoped <span class="ot">&lt;-</span> scoped <span class="sc">|&gt;</span> <span class="fu">rename</span>(<span class="at">taxon =</span> coralSpecies)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>yeargroup_observed <span class="ot">&lt;-</span> species_yeargroup_observed <span class="sc">|&gt;</span> <span class="fu">rename</span>(<span class="at">taxon =</span> coralSpecies)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 </section>
-<section id="step-7-build-the-analysis-dataset" class="level2">
-<h2 data-anchor-id="step-7-build-the-analysis-dataset">Step 7 — Build the analysis dataset</h2>
-<p>The model works on group means rather than individual species, so that a single abundant species cannot dominate the trend. This step joins the commonness and reproductive-mode labels onto the full cover series, averages cover within each group at each site and year, adds a year index that starts at zero, and takes the log10 of cover. Log10 cover is the response, because coral loss acts proportionally, and a proportional change is a straight line on the log scale.</p>
+<section id="step-7.-build-the-analysis-dataset" class="level2">
+<h2 data-anchor-id="step-7.-build-the-analysis-dataset">Step 7. Build the analysis dataset</h2>
+<p>Each program estimates cover from points overlaid on images. This step converts the cover of each taxon at each site and year to a number of survey points, k = round(cover/100 × N), where N is the number of points in the protocol of the program for one site in one year: 2,280 at TCRMP, 6,000 at VINPS, and 3,600 at CSUN through 2000 and 8,000 from 2001. The counts are summed over the taxa of each of four groups (common broadcasters, common brooders, rare broadcasters, rare brooders) at each site and year. A site-year in which no point fell on any taxon of a group is a count of zero, and it stays in the data.</p>
 <div class="cell">
 <details class="code-fold">
-<summary>Step 7 code: aggregate to group-site-year means</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>analysis_data <span class="ot">&lt;-</span> benthiccover <span class="sc">|&gt;</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(baseline <span class="sc">|&gt;</span> <span class="fu">select</span>(coralSpecies, commonness, Reproductive_mode), <span class="at">by =</span> <span class="st">"coralSpecies"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(<span class="at">category =</span> commonness, Reproductive_mode, year, site) <span class="sc">|&gt;</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">perccover =</span> <span class="fu">mean</span>(perccover, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">yearind =</span> year <span class="sc">-</span> <span class="fu">min</span>(year), <span class="at">perccoverLog =</span> <span class="fu">log10</span>(perccover)) <span class="sc">|&gt;</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(perccover <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">category =</span> <span class="fu">factor</span>(category, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"Common"</span>, <span class="st">"Rare"</span>)),</span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>         <span class="at">Reproductive_mode =</span> <span class="fu">factor</span>(Reproductive_mode, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"Broadcaster"</span>, <span class="st">"Brooder"</span>)))</span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">model_rows =</span> <span class="fu">nrow</span>(analysis_data), <span class="at">groups =</span> <span class="fu">nlevels</span>(<span class="fu">interaction</span>(analysis_data<span class="sc">$</span>category, analysis_data<span class="sc">$</span>Reproductive_mode)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<summary>Step 7 code: survey points on each taxon and on each group</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>counts <span class="ot">&lt;-</span> <span class="fu">taxon_counts</span>(cover, baseline, program)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>analysis_data <span class="ot">&lt;-</span> <span class="fu">group_counts</span>(counts)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">observations =</span> <span class="fu">nrow</span>(analysis_data), <span class="at">zeros =</span> <span class="fu">sum</span>(analysis_data<span class="sc">$</span>k <span class="sc">==</span> <span class="dv">0</span>),</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">sites =</span> <span class="fu">n_distinct</span>(analysis_data<span class="sc">$</span>site), <span class="at">series =</span> <span class="fu">nlevels</span>(analysis_data<span class="sc">$</span>series))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>model_rows     groups 
-       589          4 </code></pre>
+<pre><code>observations        zeros        sites       series 
+         592            3            7           28 </code></pre>
+</div>
+</div>
+<p><strong>Validation note:</strong> the analysis dataset holds 592 observations (group × site × year) from 7 sites, 2001 to 2024, and 3 of them are zero.</p>
+</section>
+<section id="step-8.-fit-the-group-model" class="level2">
+<h2 data-anchor-id="step-8.-fit-the-group-model">Step 8. Fit the group model</h2>
+<p>The group model is a beta-binomial mixed model of the number of survey points on each group, out of all points surveyed at a site in a year. Its fixed effects are year, rarity, reproductive mode, and all their interactions. Common taxa and broadcasters are the reference levels, so the Year term is the annual change of common broadcasters. A random intercept for site accounts for repeated surveys of each site, a random effect of year takes up years in which all groups rose or fell together, and first-order autocorrelation links successive years within each site-by-group series. We fit the model with the R package glmmTMB <span class="citation" data-cites="BrooksEtAl2017">(<a href="#ref-BrooksEtAl2017" role="doc-biblioref"><em>1</em></a>)</span>.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Step 8 code: fit the group model</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>model_full <span class="ot">&lt;-</span> <span class="fu">fit_betabinomial</span>(group_formula, analysis_data)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">hessian_ok</span>(model_full))</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>coef_group <span class="ot">&lt;-</span> <span class="fu">coef_log10</span>(model_full)</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>group_formula</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>cbind(k, N - k) ~ yearind * category * Reproductive_mode + (1 | 
+    site) + (1 | yrf) + ar1(yrf + 0 | series)</code></pre>
 </div>
 </div>
 </section>
-<section id="step-8-fit-the-model" class="level2">
-<h2 data-anchor-id="step-8-fit-the-model">Step 8 — Fit the model</h2>
-<p>The model predicts log10 percent cover from year, commonness, reproductive mode, and every interaction among them. Common and broadcaster are the reference levels, so the year term is the trend for common broadcasters, and the interactions measure how the other groups differ from it.</p>
+<section id="step-9.-group-slopes" class="level2">
+<h2 data-anchor-id="step-9.-group-slopes">Step 9. Group slopes</h2>
+<p>The year slope of each group is the sum of its year terms, with a standard error from the covariance matrix of the model and a Wald z test against zero. For a slope b in log10 odds of cover, the annual rate is 100 × (10<sup>b</sup> − 1)% per year, a proportional change in the odds of cover. At the covers the model predicts, all below 10%, this rate is close to the proportional change in cover.</p>
 <div class="cell">
 <details class="code-fold">
-<summary>Step 8 code: fit the three-way interaction model</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>model_full <span class="ot">&lt;-</span> <span class="fu">lm</span>(perccoverLog <span class="sc">~</span> yearind <span class="sc">*</span> category <span class="sc">*</span> Reproductive_mode, <span class="at">data =</span> analysis_data)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<summary>Step 9 code: sum the year terms of each group</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>group_slopes <span class="ot">&lt;-</span> <span class="fu">group_slopes_wald</span>(model_full)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 </section>
-<section id="step-9-robust-standard-errors" class="level2">
-<h2 data-anchor-id="step-9-robust-standard-errors">Step 9 — Robust standard errors</h2>
-<p>The residual variance is larger for the abundant groups than for the sparse groups, so ordinary standard errors would misstate the uncertainty. The analysis replaces them with HC3 heteroscedasticity-consistent standard errors, computed from a sandwich covariance matrix. Every standard error, p-value, and confidence interval below uses this robust covariance.</p>
+<section id="step-10.-figure-abundance-distribution-and-temporal-trends" class="level2">
+<h2 data-anchor-id="step-10.-figure-abundance-distribution-and-temporal-trends">Step 10. Figure: abundance distribution and temporal trends</h2>
+<p>The left panel ranks taxa by baseline cover and colors each by group. The right panels show the total cover of each group at each site and year, with the predictions of the group model for a site with average site and year effects.</p>
 <div class="cell">
 <details class="code-fold">
-<summary>Step 9 code: HC3 robust covariance and coefficient table</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>vcov_hc3 <span class="ot">&lt;-</span> sandwich<span class="sc">::</span><span class="fu">vcovHC</span>(model_full, <span class="at">type =</span> <span class="st">"HC3"</span>)</span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>coef_robust <span class="ot">&lt;-</span> broom<span class="sc">::</span><span class="fu">tidy</span>(lmtest<span class="sc">::</span><span class="fu">coeftest</span>(model_full, <span class="at">vcov =</span> vcov_hc3))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-</div>
-</section>
-<section id="step-10-group-specific-slopes" class="level2">
-<h2 data-anchor-id="step-10-group-specific-slopes">Step 10 — Group-specific slopes</h2>
-<p>The four group trends are linear combinations of the model coefficients. The common-broadcaster slope is the year term. Each other group adds the interactions that apply to it. The standard error of each slope comes from the robust covariance, so the uncertainty carries through. Annual percent change back-transforms the log10 slope into a yearly rate.</p>
-<div class="cell">
-<details class="code-fold">
-<summary>Step 10 code: derive the four group slopes</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>group_slope <span class="ot">&lt;-</span> <span class="cf">function</span>(terms) {</span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  L <span class="ot">&lt;-</span> <span class="fu">setNames</span>(<span class="fu">rep</span>(<span class="dv">0</span>, <span class="fu">length</span>(<span class="fu">coef</span>(model_full))), <span class="fu">names</span>(<span class="fu">coef</span>(model_full)))</span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  L[terms] <span class="ot">&lt;-</span> <span class="dv">1</span></span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  est <span class="ot">&lt;-</span> <span class="fu">sum</span>(L <span class="sc">*</span> <span class="fu">coef</span>(model_full))</span>
-<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  se <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(<span class="fu">as.numeric</span>(<span class="fu">t</span>(L) <span class="sc">%*%</span> vcov_hc3 <span class="sc">%*%</span> L))</span>
-<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">Slope =</span> est, <span class="at">SE =</span> se, <span class="st">`</span><span class="at">Annual % change</span><span class="st">`</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> (<span class="dv">10</span><span class="sc">^</span>est <span class="sc">-</span> <span class="dv">1</span>),</span>
-<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>         <span class="st">`</span><span class="at">P-value</span><span class="st">`</span> <span class="ot">=</span> <span class="dv">2</span> <span class="sc">*</span> <span class="fu">pt</span>(<span class="sc">-</span><span class="fu">abs</span>(est <span class="sc">/</span> se), <span class="at">df =</span> <span class="fu">df.residual</span>(model_full)))</span>
-<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>group_slopes <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
-<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Common broadcaster"</span> <span class="ot">=</span> <span class="fu">group_slope</span>(<span class="st">"yearind"</span>),</span>
-<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Rare broadcaster"</span>   <span class="ot">=</span> <span class="fu">group_slope</span>(<span class="fu">c</span>(<span class="st">"yearind"</span>, <span class="st">"yearind:categoryRare"</span>)),</span>
-<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Common brooder"</span>     <span class="ot">=</span> <span class="fu">group_slope</span>(<span class="fu">c</span>(<span class="st">"yearind"</span>, <span class="st">"yearind:Reproductive_modeBrooder"</span>)),</span>
-<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Rare brooder"</span>       <span class="ot">=</span> <span class="fu">group_slope</span>(<span class="fu">c</span>(<span class="st">"yearind"</span>, <span class="st">"yearind:categoryRare"</span>,</span>
-<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>                                       <span class="st">"yearind:Reproductive_modeBrooder"</span>,</span>
-<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>                                       <span class="st">"yearind:categoryRare:Reproductive_modeBrooder"</span>)),</span>
-<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">.id =</span> <span class="st">"Group"</span></span>
-<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-</div>
-</section>
-<section id="step-11-figure-abundance-distribution-and-temporal-trends" class="level2">
-<h2 data-anchor-id="step-11-figure-abundance-distribution-and-temporal-trends">Step 11 — Figure: abundance distribution and temporal trends</h2>
-<p>The figure pairs the baseline abundance distribution with the temporal trends. The left panel ranks species by baseline cover and colors each by group. The right panel shows site-level group mean cover over time on a log scale, with a linear fit per group.</p>
-<div class="cell">
-<details class="code-fold">
-<summary>Step 11 code: build the two-panel figure</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>sad_df <span class="ot">&lt;-</span> baseline <span class="sc">|&gt;</span></span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(meancov <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">coralSpecies =</span> <span class="fu">factor</span>(coralSpecies, <span class="at">levels =</span> <span class="fu">rev</span>(baseline<span class="sc">$</span>coralSpecies[<span class="fu">order</span>(baseline<span class="sc">$</span>rank)])),</span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>         <span class="at">grp =</span> <span class="fu">interaction</span>(commonness, Reproductive_mode))</span>
-<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>p_sad <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(sad_df, <span class="fu">aes</span>(coralSpecies, meancov, <span class="at">fill =</span> grp)) <span class="sc">+</span></span>
-<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">width =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
-<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> palette_grp, <span class="at">labels =</span> label_grp, <span class="at">name =</span> <span class="cn">NULL</span>, <span class="at">drop =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
-<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_flip</span>() <span class="sc">+</span></span>
-<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Mean baseline percent cover"</span>, <span class="at">title =</span> <span class="st">"Baseline abundance"</span>) <span class="sc">+</span></span>
-<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_classic</span>(<span class="at">base_size =</span> <span class="dv">11</span>) <span class="sc">+</span></span>
-<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>, <span class="at">axis.text.y =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"italic"</span>, <span class="at">size =</span> <span class="dv">8</span>))</span>
-<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>trend_df <span class="ot">&lt;-</span> analysis_data <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">grp =</span> <span class="fu">interaction</span>(category, Reproductive_mode))</span>
-<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>p_trend <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(trend_df, <span class="fu">aes</span>(year, perccover, <span class="at">color =</span> grp, <span class="at">fill =</span> grp)) <span class="sc">+</span></span>
-<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_jitter</span>(<span class="at">shape =</span> <span class="dv">21</span>, <span class="at">color =</span> <span class="st">"black"</span>, <span class="at">alpha =</span> <span class="fl">0.2</span>, <span class="at">width =</span> <span class="fl">0.25</span>, <span class="at">height =</span> <span class="dv">0</span>, <span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
-<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">formula =</span> y <span class="sc">~</span> x, <span class="at">se =</span> <span class="cn">TRUE</span>, <span class="at">alpha =</span> <span class="fl">0.15</span>, <span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
-<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> palette_grp, <span class="at">labels =</span> label_grp, <span class="at">name =</span> <span class="cn">NULL</span>, <span class="at">drop =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
-<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> palette_grp, <span class="at">labels =</span> label_grp, <span class="at">name =</span> <span class="cn">NULL</span>, <span class="at">drop =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
-<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_log10</span>() <span class="sc">+</span> <span class="fu">annotation_logticks</span>(<span class="at">sides =</span> <span class="st">"l"</span>, <span class="at">color =</span> <span class="st">"grey70"</span>) <span class="sc">+</span></span>
-<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Year"</span>, <span class="at">y =</span> <span class="st">"Percent cover (log scale)"</span>, <span class="at">title =</span> <span class="st">"Temporal trends"</span>) <span class="sc">+</span></span>
-<span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_classic</span>(<span class="at">base_size =</span> <span class="dv">11</span>) <span class="sc">+</span></span>
-<span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>, <span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">45</span>, <span class="at">hjust =</span> <span class="dv">1</span>))</span>
-<span id="cb19-23"><a href="#cb19-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb19-24"><a href="#cb19-24" aria-hidden="true" tabindex="-1"></a>p_sad <span class="sc">+</span> p_trend</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<summary>Step 10 code: build the figure</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">group_figure</span>(baseline, analysis_data, model_full)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
-<div id="fig-vinps" class="quarto-float quarto-figure quarto-figure-center">
+<div id="fig-program" class="quarto-float quarto-figure quarto-figure-center">
 <figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-vinps-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="03_vinps_files/figure-html/fig-vinps-1.png" class="img-fluid figure-img" width="1056">
+<div aria-describedby="fig-program-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="03_vinps_files/figure-html/fig-program-1.png" class="img-fluid figure-img" width="1056">
 </div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-vinps-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: VINPS. Left: baseline abundance distribution, species ranked by mean baseline cover, colored by commonness and reproductive mode. Right: site-level group mean cover over time on a log scale, with per-group linear fits.
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-program-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: VINPS. Left: baseline abundance distribution, taxa ranked by mean cover in 2001-2005 and colored by rarity and reproductive mode. Right: total cover of each group at each site and year (points) on a log-odds scale, with site-years in which no survey point fell on a group drawn at 0. Lines and shaded bands are the predictions of the group model, with 95% confidence bands, for a site with average site and year effects.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
 </section>
-<section id="step-12-table-model-coefficients" class="level2">
-<h2 data-anchor-id="step-12-table-model-coefficients">Step 12 — Table: model coefficients</h2>
-<p>The table reports the model coefficients with HC3 robust standard errors and p-values. Bold marks terms significant at p less than 0.05.</p>
+<section id="step-11.-tables-model-coefficients-and-group-slopes" class="level2">
+<h2 data-anchor-id="step-11.-tables-model-coefficients-and-group-slopes">Step 11. Tables: model coefficients and group slopes</h2>
+<p>Estimates and standard errors are in log10 odds of cover (natural-log coefficients divided by ln 10). Bold marks P &lt; 0.05.</p>
 <div class="cell">
 <details class="code-fold">
-<summary>Step 12 code: format the coefficient table and the group slopes</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>term_labels <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"(Intercept)"</span> <span class="ot">=</span> <span class="st">"Intercept"</span>, <span class="st">"yearind"</span> <span class="ot">=</span> <span class="st">"Year"</span>,</span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"categoryRare"</span> <span class="ot">=</span> <span class="st">"Rarity"</span>, <span class="st">"Reproductive_modeBrooder"</span> <span class="ot">=</span> <span class="st">"Repro. mode (brooder)"</span>,</span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"yearind:categoryRare"</span> <span class="ot">=</span> <span class="st">"Year x Rarity"</span>, <span class="st">"yearind:Reproductive_modeBrooder"</span> <span class="ot">=</span> <span class="st">"Year x Repro. mode"</span>,</span>
-<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"categoryRare:Reproductive_modeBrooder"</span> <span class="ot">=</span> <span class="st">"Rarity x Repro. mode"</span>,</span>
-<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"yearind:categoryRare:Reproductive_modeBrooder"</span> <span class="ot">=</span> <span class="st">"Year x Rarity x Repro. mode"</span></span>
-<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>coef_tbl <span class="ot">&lt;-</span> coef_robust <span class="sc">|&gt;</span></span>
-<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Predictor =</span> term_labels[term],</span>
-<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Estimate (SE)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">"%.3f (%.3f)"</span>, estimate, std.error),</span>
-<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">P-value</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">ifelse</span>(p.value <span class="sc">&lt;</span> <span class="fl">0.001</span>, <span class="st">"&lt; 0.001"</span>, <span class="fu">sprintf</span>(<span class="st">"%.3f"</span>, p.value)),</span>
-<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>            <span class="at">.sig =</span> p.value <span class="sc">&lt;</span> <span class="fl">0.05</span>)</span>
-<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a><span class="fu">kbl</span>(coef_tbl <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="sc">-</span>.sig), <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>),</span>
-<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">caption =</span> <span class="st">"Table 1 (VINPS). Linear-model coefficients with HC3 robust standard errors."</span>) <span class="sc">|&gt;</span></span>
-<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable_styling</span>(<span class="at">bootstrap_options =</span> <span class="fu">c</span>(<span class="st">"striped"</span>, <span class="st">"hover"</span>, <span class="st">"condensed"</span>), <span class="at">full_width =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
-<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">row_spec</span>(<span class="fu">which</span>(coef_tbl<span class="sc">$</span>.sig), <span class="at">bold =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<summary>Step 11 code: format the coefficient table</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>fit_rows <span class="ot">&lt;-</span> <span class="fu">group_fit_rows</span>(model_full, analysis_data)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="fu">coef_table</span>(coef_group, fit_rows, <span class="at">column =</span> <span class="st">"Est. ± SE (P-value)"</span>, <span class="at">caption =</span> <span class="fu">sprintf</span>(</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Group model coefficients, %s (the %s column of Table 1). A beta-binomial mixed model related the number of survey points on the corals of each group, out of all points surveyed at a site in a year, to year, rarity category, reproductive mode, and their interactions. P values come from Wald z tests. Fit rows give the standard deviations (SD) of the site, year, and series random effects in log10 odds, the year-to-year correlation within each series, the beta-binomial dispersion, and the numbers of observations and series."</span>, program, program))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div id="tbl-vinps-coef" class="cell quarto-float quarto-figure quarto-figure-center">
+<div id="tbl-program-coef" class="cell quarto-float quarto-figure quarto-figure-center">
 <figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-vinps-coef-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;1: Table 1 (VINPS). Linear-model coefficients with HC3 robust standard errors.
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-program-coef-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Group model coefficients, VINPS (the VINPS column of Table 1). A beta-binomial mixed model related the number of survey points on the corals of each group, out of all points surveyed at a site in a year, to year, rarity category, reproductive mode, and their interactions. P values come from Wald z tests. Fit rows give the standard deviations (SD) of the site, year, and series random effects in log10 odds, the year-to-year correlation within each series, the beta-binomial dispersion, and the numbers of observations and series.
 </figcaption>
-<div aria-describedby="tbl-vinps-coef-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div aria-describedby="tbl-program-coef-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="table table-striped table-hover table-condensed do-not-create-environment cell caption-top table-sm small">
 <thead>
 <tr class="header">
 <th style="text-align: left;" data-quarto-table-cell-role="th">Predictor</th>
-<th style="text-align: right;" data-quarto-table-cell-role="th">Estimate (SE)</th>
-<th style="text-align: right;" data-quarto-table-cell-role="th">P-value</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Est. ± SE (P-value)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">Intercept</td>
-<td style="text-align: right;">0.082 (0.053)</td>
-<td style="text-align: right;">0.119</td>
+<td style="text-align: left; font-weight: bold;">Intercept</td>
+<td style="text-align: right; font-weight: bold;">−1.129 ± 0.108 (&lt; 0.001)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-weight: bold;">Year</td>
-<td style="text-align: right; font-weight: bold;">-0.012 (0.004)</td>
-<td style="text-align: right; font-weight: bold;">0.002</td>
+<td style="text-align: right; font-weight: bold;">−0.0188 ± 0.0063 (0.003)</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left; font-weight: bold;">Rarity</td>
-<td style="text-align: right; font-weight: bold;">-1.063 (0.076)</td>
-<td style="text-align: right; font-weight: bold;">&lt; 0.001</td>
+<td style="text-align: left; font-weight: bold;">Rarity (rare)</td>
+<td style="text-align: right; font-weight: bold;">−0.932 ± 0.126 (&lt; 0.001)</td>
 </tr>
 <tr class="even">
-<td style="text-align: left; font-weight: bold;">Repro. mode (brooder)</td>
-<td style="text-align: right; font-weight: bold;">-0.414 (0.077)</td>
-<td style="text-align: right; font-weight: bold;">&lt; 0.001</td>
+<td style="text-align: left; font-weight: bold;">Reproductive mode (brooder)</td>
+<td style="text-align: right; font-weight: bold;">−0.866 ± 0.125 (&lt; 0.001)</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Year x Rarity</td>
-<td style="text-align: right;">0.002 (0.006)</td>
-<td style="text-align: right;">0.686</td>
+<td style="text-align: left;">Year × Rarity</td>
+<td style="text-align: right;">−0.0005 ± 0.0084 (0.948)</td>
 </tr>
 <tr class="even">
-<td style="text-align: left; font-weight: bold;">Year x Repro. mode</td>
-<td style="text-align: right; font-weight: bold;">0.027 (0.005)</td>
-<td style="text-align: right; font-weight: bold;">&lt; 0.001</td>
+<td style="text-align: left; font-weight: bold;">Year × Reproductive mode</td>
+<td style="text-align: right; font-weight: bold;">0.0292 ± 0.0082 (&lt; 0.001)</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Rarity x Repro. mode</td>
-<td style="text-align: right;">-0.021 (0.113)</td>
-<td style="text-align: right;">0.854</td>
+<td style="text-align: left; font-weight: bold;">Rarity × Reproductive mode</td>
+<td style="text-align: right; font-weight: bold;">0.354 ± 0.180 (0.050)</td>
 </tr>
 <tr class="even">
-<td style="text-align: left; font-weight: bold;">Year x Rarity x Repro. mode</td>
-<td style="text-align: right; font-weight: bold;">-0.025 (0.008)</td>
-<td style="text-align: right; font-weight: bold;">0.003</td>
+<td style="text-align: left;">Year × Rarity × Reproductive mode</td>
+<td style="text-align: right;">−0.0170 ± 0.0120 (0.156)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Site SD</td>
+<td style="text-align: right;">0.141</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Year SD</td>
+<td style="text-align: right;">0.075</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Series SD</td>
+<td style="text-align: right;">0.235</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Year-to-year correlation</td>
+<td style="text-align: right;">0.88</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Dispersion</td>
+<td style="text-align: right;">7,435</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Observations</td>
+<td style="text-align: right;">592</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Series</td>
+<td style="text-align: right;">28</td>
 </tr>
 </tbody>
 </table>
@@ -817,60 +798,59 @@ Table&nbsp;1: Table 1 (VINPS). Linear-model coefficients with HC3 robust standar
 </div>
 <div class="cell">
 <details class="code-fold">
-<summary>Step 12 code: the four group slopes</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>group_slopes <span class="sc">|&gt;</span></span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Slope =</span> <span class="fu">sprintf</span>(<span class="st">"%.4f"</span>, Slope), <span class="at">SE =</span> <span class="fu">sprintf</span>(<span class="st">"%.4f"</span>, SE),</span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>         <span class="st">`</span><span class="at">Annual % change</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">"%.2f"</span>, <span class="st">`</span><span class="at">Annual % change</span><span class="st">`</span>),</span>
-<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>         <span class="st">`</span><span class="at">P-value</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">ifelse</span>(<span class="st">`</span><span class="at">P-value</span><span class="st">`</span> <span class="sc">&lt;</span> <span class="fl">0.001</span>, <span class="st">"&lt; 0.001"</span>, <span class="fu">sprintf</span>(<span class="st">"%.3f"</span>, <span class="st">`</span><span class="at">P-value</span><span class="st">`</span>))) <span class="sc">|&gt;</span></span>
-<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kbl</span>(<span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>),</span>
-<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">caption =</span> <span class="st">"Group-specific temporal slopes estimated by Wald tests on linear combinations of model coefficients. The annual percent change is calculated as (10^slope - 1) x 100. P-values test the null hypothesis that the total temporal slope equals zero (H0: slope = 0). Common Broadcasters are the reference group; their slope and p-value come directly from the Year coefficient."</span>) <span class="sc">|&gt;</span></span>
-<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable_styling</span>(<span class="at">bootstrap_options =</span> <span class="fu">c</span>(<span class="st">"striped"</span>, <span class="st">"hover"</span>, <span class="st">"condensed"</span>), <span class="at">full_width =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<summary>Step 11 code: format the group slopes</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>slope_rows <span class="ot">&lt;-</span> <span class="cf">function</span>(s) <span class="fu">data.frame</span>(<span class="at">Group =</span> s<span class="sc">$</span>Group,</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">Slope [95% CI]</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">"%s [%s, %s]"</span>, <span class="fu">fmt_num</span>(s<span class="sc">$</span>Slope, <span class="dv">4</span>), <span class="fu">fmt_num</span>(s<span class="sc">$</span>lo95, <span class="dv">4</span>), <span class="fu">fmt_num</span>(s<span class="sc">$</span>hi95, <span class="dv">4</span>)),</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">SE =</span> <span class="fu">fmt_num</span>(s<span class="sc">$</span>SE, <span class="dv">4</span>), <span class="st">`</span><span class="at">% yr⁻¹</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(s<span class="sc">$</span>pct_per_year, <span class="dv">1</span>), <span class="st">`</span><span class="at">P-value</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_p_cell</span>(s<span class="sc">$</span>p.value), <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="fu">kbl</span>(<span class="fu">slope_rows</span>(group_slopes), <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>), <span class="at">caption =</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Group slopes from the group model (table S4). Slopes and their 95% confidence intervals (CI) are in log10 odds of cover per year, and P values come from Wald z tests of a slope of zero. The annual rate is 100 × (10^slope − 1), a proportional change in the odds of cover."</span>) <span class="sc">|&gt;</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">style_table</span>() <span class="sc">|&gt;</span> <span class="fu">row_spec</span>(<span class="fu">which</span>(group_slopes<span class="sc">$</span>p.value <span class="sc">&lt;</span> <span class="fl">0.05</span>), <span class="at">bold =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div id="tbl-vinps-slopes" class="cell quarto-float quarto-figure quarto-figure-center">
+<div id="tbl-program-slopes" class="cell quarto-float quarto-figure quarto-figure-center">
 <figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-vinps-slopes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;2: Group-specific temporal slopes estimated by Wald tests on linear combinations of model coefficients. The annual percent change is calculated as (10^slope - 1) x 100. P-values test the null hypothesis that the total temporal slope equals zero (H0: slope = 0). Common Broadcasters are the reference group; their slope and p-value come directly from the Year coefficient.
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-program-slopes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: Group slopes from the group model (table S4). Slopes and their 95% confidence intervals (CI) are in log10 odds of cover per year, and P values come from Wald z tests of a slope of zero. The annual rate is 100 × (10^slope − 1), a proportional change in the odds of cover.
 </figcaption>
-<div aria-describedby="tbl-vinps-slopes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div aria-describedby="tbl-program-slopes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="table table-striped table-hover table-condensed do-not-create-environment cell caption-top table-sm small">
 <thead>
 <tr class="header">
 <th style="text-align: left;" data-quarto-table-cell-role="th">Group</th>
-<th style="text-align: right;" data-quarto-table-cell-role="th">Slope</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Slope [95% CI]</th>
 <th style="text-align: right;" data-quarto-table-cell-role="th">SE</th>
-<th style="text-align: right;" data-quarto-table-cell-role="th">Annual % change</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">% yr⁻¹</th>
 <th style="text-align: right;" data-quarto-table-cell-role="th">P-value</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">Common broadcaster</td>
-<td style="text-align: right;">-0.0115</td>
-<td style="text-align: right;">0.0038</td>
-<td style="text-align: right;">-2.62</td>
-<td style="text-align: right;">0.002</td>
+<td style="text-align: left; font-weight: bold;">Common broadcasters</td>
+<td style="text-align: right; font-weight: bold;">−0.0188 [−0.0311, −0.0065]</td>
+<td style="text-align: right; font-weight: bold;">0.0063</td>
+<td style="text-align: right; font-weight: bold;">−4.2</td>
+<td style="text-align: right; font-weight: bold;">0.003</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Rare broadcaster</td>
-<td style="text-align: right;">-0.0093</td>
-<td style="text-align: right;">0.0041</td>
-<td style="text-align: right;">-2.12</td>
-<td style="text-align: right;">0.022</td>
+<td style="text-align: left; font-weight: bold;">Rare broadcasters</td>
+<td style="text-align: right; font-weight: bold;">−0.0193 [−0.0321, −0.0065]</td>
+<td style="text-align: right; font-weight: bold;">0.0065</td>
+<td style="text-align: right; font-weight: bold;">−4.4</td>
+<td style="text-align: right; font-weight: bold;">0.003</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Common brooder</td>
-<td style="text-align: right;">0.0157</td>
-<td style="text-align: right;">0.0035</td>
-<td style="text-align: right;">3.67</td>
-<td style="text-align: right;">&lt; 0.001</td>
+<td style="text-align: left;">Common brooders</td>
+<td style="text-align: right;">0.0104 [−0.0021, 0.0228]</td>
+<td style="text-align: right;">0.0064</td>
+<td style="text-align: right;">2.4</td>
+<td style="text-align: right;">0.103</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Rare brooder</td>
-<td style="text-align: right;">-0.0069</td>
-<td style="text-align: right;">0.0051</td>
-<td style="text-align: right;">-1.58</td>
-<td style="text-align: right;">0.178</td>
+<td style="text-align: left;">Rare brooders</td>
+<td style="text-align: right;">−0.0072 [−0.0203, 0.0060]</td>
+<td style="text-align: right;">0.0067</td>
+<td style="text-align: right;">−1.6</td>
+<td style="text-align: right;">0.287</td>
 </tr>
 </tbody>
 </table>
@@ -880,455 +860,647 @@ Table&nbsp;2: Group-specific temporal slopes estimated by Wald tests on linear c
 </div>
 </div>
 </section>
-<section id="step-13-table-full-descriptive-statistics-per-species" class="level2">
-<h2 data-anchor-id="step-13-table-full-descriptive-statistics-per-species">Step 13 — Table: full descriptive statistics per species</h2>
-<p>The coefficient table reports the fitted trends. This table steps back to the species themselves and reports, for every taxon in the baseline community, how abundant and how widespread it was at the start of the record and how that changed by the end. Three complementary measures separate the different ways a species can decline. Cover is the mean percent cover across the species range. Occupancy is the proportion of surveyed sites where the species was present, so it tracks range contraction independent of local abundance. Local cover is the mean cover at the sites where the species was actually present, so it tracks thinning within the occupied range. A species can hold its occupancy while its local cover falls, or contract its range while staying dense where it persists; reporting both separates the two. Start values average over the baseline five-year group, and end values average over the last three years of the record. Occupancy counts a site only from the year it entered monitoring, so the denominator follows the site-by-site survey history rather than assuming every reef was watched from the first year.</p>
+<section id="step-12.-projection-to-equal-cover" class="level2">
+<h2 data-anchor-id="step-12.-projection-to-equal-cover">Step 12. Projection to equal cover</h2>
+<p>The predicted cover of a site with average site and year effects is summed over the two brooder groups and over the two broadcaster groups, and extended at current rates from the last survey year. The parity year is the first time at which predicted brooder cover equals or exceeds broadcaster cover. Its 95% interval comes from 4,000 draws of the fixed effects from their estimated multivariate normal distribution, so the interval reflects uncertainty in the fixed effects and not future variation among years.</p>
 <div class="cell">
 <details class="code-fold">
-<summary>Step 13 code: per-species descriptive change-metrics table</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"../../_includes/_analysis_helpers.R"</span>)</span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>species_table <span class="ot">&lt;-</span> <span class="fu">compute_change_metrics</span>(benthiccover, baseline, sitedat, earliest_year_group, <span class="st">"coralSpecies"</span>)</span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>.end_yrs <span class="ot">&lt;-</span> (<span class="fu">max</span>(benthiccover<span class="sc">$</span>year) <span class="sc">-</span> <span class="dv">2</span>)<span class="sc">:</span><span class="fu">max</span>(benthiccover<span class="sc">$</span>year)</span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>.desc_tbl <span class="ot">&lt;-</span> species_table <span class="sc">|&gt;</span></span>
-<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(rank_start) <span class="sc">|&gt;</span></span>
-<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
-<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">Species =</span> taxon,</span>
-<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Repro. mode</span><span class="st">`</span> <span class="ot">=</span> mode,</span>
-<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">Commonness =</span> commonness,</span>
-<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Start rank</span><span class="st">`</span> <span class="ot">=</span> rank_start,</span>
-<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">End rank</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(rank_end), <span class="st">"-"</span>, <span class="fu">as.character</span>(rank_end)),</span>
-<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Start cover (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">"%.2f"</span>, cover_start),</span>
-<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">End cover (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(cover_end), <span class="st">"-"</span>, <span class="fu">sprintf</span>(<span class="st">"%.2f"</span>, cover_end)),</span>
-<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Start occ. (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">"%.1f"</span>, occ_start),</span>
-<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">End occ. (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">"%.1f"</span>, occ_end),</span>
-<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Start local cover (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(ext_start), <span class="st">"-"</span>, <span class="fu">sprintf</span>(<span class="st">"%.2f"</span>, ext_start)),</span>
-<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">End local cover (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(ext_end), <span class="st">"-"</span>, <span class="fu">sprintf</span>(<span class="st">"%.2f"</span>, ext_end)),</span>
-<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">.common =</span> commonness <span class="sc">==</span> <span class="st">"Common"</span></span>
-<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a><span class="fu">kbl</span>(.desc_tbl <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="sc">-</span>.common), <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"l"</span>, <span class="st">"l"</span>, <span class="fu">rep</span>(<span class="st">"r"</span>, <span class="dv">8</span>)),</span>
-<span id="cb22-22"><a href="#cb22-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">caption =</span> <span class="fu">sprintf</span>(</span>
-<span id="cb22-23"><a href="#cb22-23" aria-hidden="true" tabindex="-1"></a>      <span class="st">"Descriptive statistics for coral species in the VINPS monitoring program. Species are ordered by their rank in the baseline period. Reproductive Mode ('Repro. Mode') indicates reproductive strategy. Rows in bold signify common species, determined by the top 90%% cumulative cover threshold during the baseline period (%s). Start Cover (%%), Start Occupancy (Start Occup. (%%)), Start Local cover (%%), and Start Rank are metrics from the baseline period. End Cover (%%), End Occupancy (End Occup. (%%)), End Local cover (%%), and End Rank are metrics for the recent period (%d-%d)."</span>,</span>
-<span id="cb22-24"><a href="#cb22-24" aria-hidden="true" tabindex="-1"></a>      earliest_year_group, <span class="fu">min</span>(.end_yrs), <span class="fu">max</span>(.end_yrs))) <span class="sc">|&gt;</span></span>
-<span id="cb22-25"><a href="#cb22-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable_styling</span>(<span class="at">bootstrap_options =</span> <span class="fu">c</span>(<span class="st">"striped"</span>, <span class="st">"hover"</span>, <span class="st">"condensed"</span>), <span class="at">full_width =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
-<span id="cb22-26"><a href="#cb22-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">column_spec</span>(<span class="dv">1</span>, <span class="at">italic =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
-<span id="cb22-27"><a href="#cb22-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">row_spec</span>(<span class="fu">which</span>(.desc_tbl<span class="sc">$</span>.common), <span class="at">bold =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<summary>Step 12 code: project brooder and broadcaster cover to the parity year</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>projection <span class="ot">&lt;-</span> <span class="fu">project_parity</span>(model_full, analysis_data)</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">projection_figure</span>(projection, analysis_data)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div id="tbl-vinps-descriptive" class="cell quarto-float quarto-figure quarto-figure-center">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-vinps-descriptive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;3: Descriptive statistics for coral species in the VINPS monitoring program. Species are ordered by their rank in the baseline period. Reproductive Mode ('Repro. Mode') indicates reproductive strategy. Rows in bold signify common species, determined by the top 90% cumulative cover threshold during the baseline period (2001-2005). Start Cover (%), Start Occupancy (Start Occup. (%)), Start Local cover (%), and Start Rank are metrics from the baseline period. End Cover (%), End Occupancy (End Occup. (%)), End Local cover (%), and End Rank are metrics for the recent period (2022-2024).
+<div class="cell-output-display">
+<div id="fig-program-projection" class="quarto-float quarto-figure quarto-figure-center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-program-projection-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="03_vinps_files/figure-html/fig-program-projection-1.png" class="img-fluid figure-img" width="768">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-program-projection-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: VINPS. Cover of brooding and broadcasting corals, with projections to equal cover. Small points show total cover at each site and year, and large points show annual medians across sites. Solid lines and shaded bands are the predictions of the group model with 95% confidence bands. Dashed lines extend the predictions at current rates from 2024, and the diamond and bar mark the year of equal cover with its 95% confidence interval.
 </figcaption>
-<div aria-describedby="tbl-vinps-descriptive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+</figure>
+</div>
+</div>
+</div>
+<p>At current rates, predicted brooder cover equals broadcaster cover in 2031 (95% confidence interval, 2024 to 2055).</p>
+</section>
+<section id="step-13.-taxon-model-and-change-in-cover-of-the-common-taxa" class="level2">
+<h2 data-anchor-id="step-13.-taxon-model-and-change-in-cover-of-the-common-taxa">Step 13. Taxon model and change in cover of the common taxa</h2>
+<p>The group model follows the total cover of each group, in which each taxon counts in proportion to its cover. The taxon model counts each taxon equally. It uses the same family and the same eight fixed terms, and adds a random intercept and a random year slope for each taxon. Series of a taxon at a site where the taxon was never recorded are left out.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Step 13 code: fit the taxon model</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>taxon_data <span class="ot">&lt;-</span> <span class="fu">taxon_series</span>(counts)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>taxon_model <span class="ot">&lt;-</span> <span class="fu">fit_betabinomial</span>(taxon_formula, taxon_data)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">hessian_ok</span>(taxon_model))</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>coef_taxon <span class="ot">&lt;-</span> <span class="fu">coef_log10</span>(taxon_model)</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>taxon_slopes <span class="ot">&lt;-</span> <span class="fu">group_slopes_wald</span>(taxon_model)</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>taxon_rows <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">setNames</span>(<span class="fu">sprintf</span>(<span class="st">"%s (%s)"</span>, <span class="fu">fmt_num</span>(taxon_slopes<span class="sc">$</span>pct_per_year, <span class="dv">1</span>), <span class="fu">fmt_p_cell</span>(taxon_slopes<span class="sc">$</span>p.value)),</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>                         <span class="fu">paste0</span>(taxon_slopes<span class="sc">$</span>Group, <span class="st">", % yr⁻¹"</span>)), <span class="fu">taxon_fit_rows</span>(taxon_model, taxon_data))</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a><span class="fu">coef_table</span>(coef_taxon, taxon_rows, <span class="at">column =</span> <span class="st">"Est. ± SE (P-value)"</span>, <span class="at">caption =</span> <span class="fu">sprintf</span>(</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Taxon model coefficients, %s (table S5). Every taxon counts equally, so the Year coefficient is the annual change of the typical common broadcaster. Estimates and standard errors are in log10 odds of cover, with P values from Wald z tests. The rows marked %% yr⁻¹ give the annual change of the typical taxon of each group, with its P value."</span>, program))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div id="tbl-program-taxon" class="cell quarto-float quarto-figure quarto-figure-center">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-program-taxon-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: Taxon model coefficients, VINPS (table S5). Every taxon counts equally, so the Year coefficient is the annual change of the typical common broadcaster. Estimates and standard errors are in log10 odds of cover, with P values from Wald z tests. The rows marked % yr⁻¹ give the annual change of the typical taxon of each group, with its P value.
+</figcaption>
+<div aria-describedby="tbl-program-taxon-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="table table-striped table-hover table-condensed do-not-create-environment cell caption-top table-sm small">
 <thead>
 <tr class="header">
-<th style="text-align: left;" data-quarto-table-cell-role="th"></th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Predictor</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Est. ± SE (P-value)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left; font-weight: bold;">Intercept</td>
+<td style="text-align: right; font-weight: bold;">−2.295 ± 0.239 (&lt; 0.001)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left; font-weight: bold;">Year</td>
+<td style="text-align: right; font-weight: bold;">−0.0205 ± 0.0094 (0.030)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left; font-weight: bold;">Rarity (rare)</td>
+<td style="text-align: right; font-weight: bold;">−1.048 ± 0.291 (&lt; 0.001)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Reproductive mode (brooder)</td>
+<td style="text-align: right;">−0.083 ± 0.430 (0.848)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Year × Rarity</td>
+<td style="text-align: right;">−0.0035 ± 0.0121 (0.773)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Year × Reproductive mode</td>
+<td style="text-align: right;">0.0323 ± 0.0167 (0.054)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Rarity × Reproductive mode</td>
+<td style="text-align: right;">−0.765 ± 0.499 (0.125)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Year × Rarity × Reproductive mode</td>
+<td style="text-align: right;">−0.0267 ± 0.0206 (0.196)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Common broadcasters, % yr⁻¹</td>
+<td style="text-align: right;">−4.6 (0.030)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Rare broadcasters, % yr⁻¹</td>
+<td style="text-align: right;">−5.4 (0.004)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Common brooders, % yr⁻¹</td>
+<td style="text-align: right;">2.8 (0.410)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Rare brooders, % yr⁻¹</td>
+<td style="text-align: right;">−4.1 (0.056)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Taxon intercept SD</td>
+<td style="text-align: right;">0.473</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Taxon slope SD</td>
+<td style="text-align: right;">0.0163</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Intercept-slope correlation</td>
+<td style="text-align: right;">0.12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Site SD</td>
+<td style="text-align: right;">0.144</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Year SD</td>
+<td style="text-align: right;">0.080</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Series SD</td>
+<td style="text-align: right;">0.510</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Year-to-year correlation</td>
+<td style="text-align: right;">0.94</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Dispersion</td>
+<td style="text-align: right;">9,384</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Observations</td>
+<td style="text-align: right;">3,006</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Taxa</td>
+<td style="text-align: right;">28</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Series</td>
+<td style="text-align: right;">141</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The next table gives the change in cover of each common taxon and its share of the cover of its group.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Step 13 code: change in cover of the common taxa</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>common_taxa <span class="ot">&lt;-</span> <span class="fu">common_taxa_change</span>(counts)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>.y0 <span class="ot">&lt;-</span> <span class="fu">min</span>(analysis_data<span class="sc">$</span>year); .y1 <span class="ot">&lt;-</span> <span class="fu">max</span>(analysis_data<span class="sc">$</span>year)</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>common_taxa <span class="sc">|&gt;</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Group =</span> <span class="fu">paste</span>(<span class="st">"Common"</span>, <span class="fu">tolower</span>(Reproductive_mode)), <span class="at">Taxon =</span> taxon,</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Cover, first (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(first, <span class="dv">2</span>), <span class="st">`</span><span class="at">Cover, last (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(last, <span class="dv">2</span>),</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Change (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">ifelse</span>(change <span class="sc">&gt;</span> <span class="dv">0</span>, <span class="fu">paste0</span>(<span class="st">"+"</span>, <span class="fu">fmt_num</span>(change, <span class="dv">0</span>)), <span class="fu">fmt_num</span>(change, <span class="dv">0</span>)),</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Share, first (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(share_first, <span class="dv">0</span>), <span class="st">`</span><span class="at">Share, last (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(share_last, <span class="dv">0</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kbl</span>(<span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"l"</span>, <span class="fu">rep</span>(<span class="st">"r"</span>, <span class="dv">5</span>)), <span class="at">caption =</span> <span class="fu">sprintf</span>(</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Common taxa: change in cover and share of group cover (table S6). Mean percent cover of each common taxon over the surveyed site-years at the sites within its range, in the first five survey years (%d to %d) and the last three (%d to %d)."</span>, .y0, .y0 <span class="sc">+</span> <span class="dv">4</span>, .y1 <span class="sc">-</span> <span class="dv">2</span>, .y1)) <span class="sc">|&gt;</span></span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">style_table</span>() <span class="sc">|&gt;</span> <span class="fu">column_spec</span>(<span class="dv">2</span>, <span class="at">italic =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div id="tbl-program-common" class="cell quarto-float quarto-figure quarto-figure-center">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-program-common-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;4: Common taxa: change in cover and share of group cover (table S6). Mean percent cover of each common taxon over the surveyed site-years at the sites within its range, in the first five survey years (2001 to 2005) and the last three (2022 to 2024).
+</figcaption>
+<div aria-describedby="tbl-program-common-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="table table-striped table-hover table-condensed do-not-create-environment cell caption-top table-sm small">
+<thead>
+<tr class="header">
+<th style="text-align: left;" data-quarto-table-cell-role="th">Group</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Taxon</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Cover, first (%)</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Cover, last (%)</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Change (%)</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Share, first (%)</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Share, last (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Common broadcaster</td>
+<td style="text-align: left; font-style: italic;">Orbicella annularis</td>
+<td style="text-align: right;">6.76</td>
+<td style="text-align: right;">1.89</td>
+<td style="text-align: right;">−72</td>
+<td style="text-align: right;">71</td>
+<td style="text-align: right;">62</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Common broadcaster</td>
+<td style="text-align: left; font-style: italic;">Orbicella franksi</td>
+<td style="text-align: right;">1.44</td>
+<td style="text-align: right;">0.84</td>
+<td style="text-align: right;">−42</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">27</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Common broadcaster</td>
+<td style="text-align: left; font-style: italic;">Montastraea cavernosa</td>
+<td style="text-align: right;">0.55</td>
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">−91</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Common broadcaster</td>
+<td style="text-align: left; font-style: italic;">Siderastrea siderea</td>
+<td style="text-align: right;">0.46</td>
+<td style="text-align: right;">0.23</td>
+<td style="text-align: right;">−51</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Common broadcaster</td>
+<td style="text-align: left; font-style: italic;">Pseudodiploria strigosa</td>
+<td style="text-align: right;">0.36</td>
+<td style="text-align: right;">0.03</td>
+<td style="text-align: right;">−90</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Common brooder</td>
+<td style="text-align: left; font-style: italic;">Porites porites</td>
+<td style="text-align: right;">0.91</td>
+<td style="text-align: right;">0.75</td>
+<td style="text-align: right;">−17</td>
+<td style="text-align: right;">62</td>
+<td style="text-align: right;">39</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Common brooder</td>
+<td style="text-align: left; font-style: italic;">Porites astreoides</td>
+<td style="text-align: right;">0.54</td>
+<td style="text-align: right;">1.17</td>
+<td style="text-align: right;">+115</td>
+<td style="text-align: right;">38</td>
+<td style="text-align: right;">61</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="step-14.-descriptive-statistics-richness-and-diversity" class="level2">
+<h2 data-anchor-id="step-14.-descriptive-statistics-richness-and-diversity">Step 14. Descriptive statistics, richness, and diversity</h2>
+<p>This table reports how abundant and how widespread each baseline taxon was at the start of the record and at its end. Cover is the mean percent cover over the surveyed site-years at the sites within the range of the taxon. Occupancy is the proportion of established sites where the taxon was present in a year, averaged over the period; a site counts from the year it was established, and a site-year with no survey record counts as an absence. Local cover is the mean percent cover at the sites and years where the taxon was present. Comparing occupancy and local cover separates a taxon that occurs at more or fewer sites from one that became more or less abundant where it occurs.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Step 14 code: descriptive statistics of each taxon</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>species_table <span class="ot">&lt;-</span> <span class="fu">compute_change_metrics</span>(cover, baseline, sitedat, earliest_year_group, <span class="st">"taxon"</span>)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>.d <span class="ot">&lt;-</span> <span class="cf">if</span> (taxon_level <span class="sc">==</span> <span class="st">"genus"</span>) <span class="dv">3</span> <span class="cf">else</span> <span class="dv">2</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>.occ_start_digits <span class="ot">&lt;-</span> <span class="cf">if</span> (taxon_level <span class="sc">==</span> <span class="st">"genus"</span>) <span class="dv">1</span> <span class="cf">else</span> <span class="dv">2</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>.desc <span class="ot">&lt;-</span> species_table <span class="sc">|&gt;</span> <span class="fu">arrange</span>(rank_start) <span class="sc">|&gt;</span></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Taxon =</span> taxon, <span class="st">`</span><span class="at">Reproductive mode</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">ifelse</span>(mode <span class="sc">==</span> <span class="st">"Brooder"</span>, <span class="st">"Brood"</span>, <span class="st">"Broadcast"</span>),</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Start Cover (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(cover_start, .d), <span class="st">`</span><span class="at">End Cover (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(cover_end, .d),</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Start Occup. (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(occ_start, .occ_start_digits), <span class="st">`</span><span class="at">End Occup. (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(occ_end, <span class="dv">2</span>),</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Start Local Cover (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(ext_start), <span class="st">"-"</span>, <span class="fu">fmt_num</span>(ext_start, <span class="dv">2</span>)),</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">End Local Cover (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(ext_end), <span class="st">"-"</span>, <span class="fu">fmt_num</span>(ext_end, <span class="dv">2</span>)),</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Start Rank</span><span class="st">`</span> <span class="ot">=</span> rank_start, <span class="st">`</span><span class="at">End Rank</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(rank_end), <span class="st">"-"</span>, rank_end))</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(.desc)[<span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="cf">if</span> (taxon_level <span class="sc">==</span> <span class="st">"genus"</span>) <span class="st">"Genus"</span> <span class="cf">else</span> <span class="st">"Species"</span></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a><span class="fu">kbl</span>(.desc, <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"l"</span>, <span class="fu">rep</span>(<span class="st">"r"</span>, <span class="dv">8</span>)), <span class="at">caption =</span> <span class="fu">sprintf</span>(</span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Descriptive statistics for coral %s in the %s monitoring program (table %s). Taxa are ordered by their rank in the baseline period (%s). Rows in bold are common taxa, the top 90%% of cumulative cover in the baseline period. Start values come from the baseline period and End values from the recent period (%d to %d). A dash (-) indicates absence of the taxon.%s"</span>,</span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (taxon_level <span class="sc">==</span> <span class="st">"genus"</span>) <span class="st">"genera"</span> <span class="cf">else</span> <span class="st">"species"</span>, program, <span class="fu">c</span>(<span class="at">TCRMP =</span> <span class="st">"S7"</span>, <span class="at">VINPS =</span> <span class="st">"S8"</span>, <span class="at">CSUN =</span> <span class="st">"S9"</span>)[[program]],</span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>  earliest_year_group, .y1 <span class="sc">-</span> <span class="dv">2</span>, .y1,</span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (program <span class="sc">==</span> <span class="st">"VINPS"</span> <span class="sc">&amp;&amp;</span> version <span class="sc">==</span> <span class="st">"aspublished"</span>) <span class="st">" Acropora cervicornis, Isophyllia sinuosa, and Pseudodiploria clivosa were recorded at baseline only at a site with no survey records in 2021 to 2023, so their End values of zero do not indicate loss."</span> <span class="cf">else</span> <span class="st">""</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">style_table</span>() <span class="sc">|&gt;</span> <span class="fu">column_spec</span>(<span class="dv">1</span>, <span class="at">italic =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span> <span class="fu">row_spec</span>(<span class="fu">which</span>(species_table<span class="sc">$</span>commonness[<span class="fu">order</span>(species_table<span class="sc">$</span>rank_start)] <span class="sc">==</span> <span class="st">"Common"</span>), <span class="at">bold =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div id="tbl-program-descriptive" class="cell quarto-float quarto-figure quarto-figure-center">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-program-descriptive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;5: Descriptive statistics for coral species in the VINPS monitoring program (table S8). Taxa are ordered by their rank in the baseline period (2001-2005). Rows in bold are common taxa, the top 90% of cumulative cover in the baseline period. Start values come from the baseline period and End values from the recent period (2022 to 2024). A dash (-) indicates absence of the taxon.
+</figcaption>
+<div aria-describedby="tbl-program-descriptive-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="table table-striped table-hover table-condensed do-not-create-environment cell caption-top table-sm small">
+<thead>
+<tr class="header">
 <th style="text-align: left;" data-quarto-table-cell-role="th">Species</th>
-<th style="text-align: left;" data-quarto-table-cell-role="th">Repro. mode</th>
-<th style="text-align: left;" data-quarto-table-cell-role="th">Commonness</th>
-<th style="text-align: right;" data-quarto-table-cell-role="th">Start rank</th>
-<th style="text-align: right;" data-quarto-table-cell-role="th">End rank</th>
-<th style="text-align: right;" data-quarto-table-cell-role="th">Start cover (%)</th>
-<th style="text-align: right;" data-quarto-table-cell-role="th">End cover (%)</th>
-<th style="text-align: right;" data-quarto-table-cell-role="th">Start occ. (%)</th>
-<th style="text-align: right;" data-quarto-table-cell-role="th">End occ. (%)</th>
-<th style="text-align: right;" data-quarto-table-cell-role="th">Start local cover (%)</th>
-<th style="text-align: right;" data-quarto-table-cell-role="th">End local cover (%)</th>
+<th style="text-align: left;" data-quarto-table-cell-role="th">Reproductive mode</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Start Cover (%)</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">End Cover (%)</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Start Occup. (%)</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">End Occup. (%)</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Start Local Cover (%)</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">End Local Cover (%)</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Start Rank</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">End Rank</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td style="text-align: left; font-style: italic; font-weight: bold;">Orbicella annularis</td>
-<td style="text-align: left; font-weight: bold;">Orbicella annularis</td>
-<td style="text-align: left; font-weight: bold;">Broadcaster</td>
-<td style="text-align: left; font-weight: bold;">Common</td>
-<td style="text-align: right; font-weight: bold;">1</td>
-<td style="text-align: right; font-weight: bold;">1</td>
-<td style="text-align: right; font-weight: bold;">6.76</td>
-<td style="text-align: right; font-weight: bold;">1.35</td>
-<td style="text-align: right; font-weight: bold;">100.0</td>
-<td style="text-align: right; font-weight: bold;">71.4</td>
+<td style="text-align: left; font-weight: bold;">Broadcast</td>
 <td style="text-align: right; font-weight: bold;">6.76</td>
 <td style="text-align: right; font-weight: bold;">1.89</td>
+<td style="text-align: right; font-weight: bold;">100.00</td>
+<td style="text-align: right; font-weight: bold;">71.43</td>
+<td style="text-align: right; font-weight: bold;">6.76</td>
+<td style="text-align: right; font-weight: bold;">1.89</td>
+<td style="text-align: right; font-weight: bold;">1</td>
+<td style="text-align: right; font-weight: bold;">1</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-style: italic; font-weight: bold;">Orbicella franksi</td>
-<td style="text-align: left; font-weight: bold;">Orbicella franksi</td>
-<td style="text-align: left; font-weight: bold;">Broadcaster</td>
-<td style="text-align: left; font-weight: bold;">Common</td>
-<td style="text-align: right; font-weight: bold;">2</td>
-<td style="text-align: right; font-weight: bold;">3</td>
+<td style="text-align: left; font-weight: bold;">Broadcast</td>
 <td style="text-align: right; font-weight: bold;">1.44</td>
-<td style="text-align: right; font-weight: bold;">0.60</td>
-<td style="text-align: right; font-weight: bold;">73.1</td>
-<td style="text-align: right; font-weight: bold;">66.7</td>
+<td style="text-align: right; font-weight: bold;">0.84</td>
+<td style="text-align: right; font-weight: bold;">73.14</td>
+<td style="text-align: right; font-weight: bold;">66.67</td>
 <td style="text-align: right; font-weight: bold;">1.58</td>
 <td style="text-align: right; font-weight: bold;">0.90</td>
+<td style="text-align: right; font-weight: bold;">2</td>
+<td style="text-align: right; font-weight: bold;">3</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-style: italic; font-weight: bold;">Porites porites</td>
-<td style="text-align: left; font-weight: bold;">Porites porites</td>
-<td style="text-align: left; font-weight: bold;">Brooder</td>
-<td style="text-align: left; font-weight: bold;">Common</td>
-<td style="text-align: right; font-weight: bold;">3</td>
-<td style="text-align: right; font-weight: bold;">4</td>
+<td style="text-align: left; font-weight: bold;">Brood</td>
 <td style="text-align: right; font-weight: bold;">0.91</td>
-<td style="text-align: right; font-weight: bold;">0.53</td>
-<td style="text-align: right; font-weight: bold;">84.8</td>
-<td style="text-align: right; font-weight: bold;">71.4</td>
+<td style="text-align: right; font-weight: bold;">0.75</td>
+<td style="text-align: right; font-weight: bold;">84.81</td>
+<td style="text-align: right; font-weight: bold;">71.43</td>
 <td style="text-align: right; font-weight: bold;">1.06</td>
 <td style="text-align: right; font-weight: bold;">0.75</td>
+<td style="text-align: right; font-weight: bold;">3</td>
+<td style="text-align: right; font-weight: bold;">4</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-style: italic; font-weight: bold;">Montastraea cavernosa</td>
-<td style="text-align: left; font-weight: bold;">Montastraea cavernosa</td>
-<td style="text-align: left; font-weight: bold;">Broadcaster</td>
-<td style="text-align: left; font-weight: bold;">Common</td>
-<td style="text-align: right; font-weight: bold;">4</td>
-<td style="text-align: right; font-weight: bold;">9</td>
+<td style="text-align: left; font-weight: bold;">Broadcast</td>
 <td style="text-align: right; font-weight: bold;">0.55</td>
-<td style="text-align: right; font-weight: bold;">0.04</td>
-<td style="text-align: right; font-weight: bold;">100.0</td>
-<td style="text-align: right; font-weight: bold;">52.4</td>
+<td style="text-align: right; font-weight: bold;">0.05</td>
+<td style="text-align: right; font-weight: bold;">100.00</td>
+<td style="text-align: right; font-weight: bold;">52.38</td>
 <td style="text-align: right; font-weight: bold;">0.55</td>
 <td style="text-align: right; font-weight: bold;">0.07</td>
+<td style="text-align: right; font-weight: bold;">4</td>
+<td style="text-align: right; font-weight: bold;">9</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-style: italic; font-weight: bold;">Porites astreoides</td>
-<td style="text-align: left; font-weight: bold;">Porites astreoides</td>
-<td style="text-align: left; font-weight: bold;">Brooder</td>
-<td style="text-align: left; font-weight: bold;">Common</td>
-<td style="text-align: right; font-weight: bold;">5</td>
-<td style="text-align: right; font-weight: bold;">2</td>
-<td style="text-align: right; font-weight: bold;">0.54</td>
-<td style="text-align: right; font-weight: bold;">0.83</td>
-<td style="text-align: right; font-weight: bold;">100.0</td>
-<td style="text-align: right; font-weight: bold;">71.4</td>
+<td style="text-align: left; font-weight: bold;">Brood</td>
 <td style="text-align: right; font-weight: bold;">0.54</td>
 <td style="text-align: right; font-weight: bold;">1.17</td>
+<td style="text-align: right; font-weight: bold;">100.00</td>
+<td style="text-align: right; font-weight: bold;">71.43</td>
+<td style="text-align: right; font-weight: bold;">0.54</td>
+<td style="text-align: right; font-weight: bold;">1.17</td>
+<td style="text-align: right; font-weight: bold;">5</td>
+<td style="text-align: right; font-weight: bold;">2</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-style: italic; font-weight: bold;">Siderastrea siderea</td>
-<td style="text-align: left; font-weight: bold;">Siderastrea siderea</td>
-<td style="text-align: left; font-weight: bold;">Broadcaster</td>
-<td style="text-align: left; font-weight: bold;">Common</td>
-<td style="text-align: right; font-weight: bold;">6</td>
-<td style="text-align: right; font-weight: bold;">5</td>
-<td style="text-align: right; font-weight: bold;">0.46</td>
-<td style="text-align: right; font-weight: bold;">0.16</td>
-<td style="text-align: right; font-weight: bold;">100.0</td>
-<td style="text-align: right; font-weight: bold;">71.4</td>
+<td style="text-align: left; font-weight: bold;">Broadcast</td>
 <td style="text-align: right; font-weight: bold;">0.46</td>
 <td style="text-align: right; font-weight: bold;">0.23</td>
+<td style="text-align: right; font-weight: bold;">100.00</td>
+<td style="text-align: right; font-weight: bold;">71.43</td>
+<td style="text-align: right; font-weight: bold;">0.46</td>
+<td style="text-align: right; font-weight: bold;">0.23</td>
+<td style="text-align: right; font-weight: bold;">6</td>
+<td style="text-align: right; font-weight: bold;">5</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-style: italic; font-weight: bold;">Pseudodiploria strigosa</td>
-<td style="text-align: left; font-weight: bold;">Pseudodiploria strigosa</td>
-<td style="text-align: left; font-weight: bold;">Broadcaster</td>
-<td style="text-align: left; font-weight: bold;">Common</td>
-<td style="text-align: right; font-weight: bold;">7</td>
-<td style="text-align: right; font-weight: bold;">10</td>
+<td style="text-align: left; font-weight: bold;">Broadcast</td>
 <td style="text-align: right; font-weight: bold;">0.36</td>
-<td style="text-align: right; font-weight: bold;">0.02</td>
-<td style="text-align: right; font-weight: bold;">75.5</td>
-<td style="text-align: right; font-weight: bold;">28.6</td>
+<td style="text-align: right; font-weight: bold;">0.03</td>
+<td style="text-align: right; font-weight: bold;">75.48</td>
+<td style="text-align: right; font-weight: bold;">28.57</td>
 <td style="text-align: right; font-weight: bold;">0.48</td>
 <td style="text-align: right; font-weight: bold;">0.09</td>
+<td style="text-align: right; font-weight: bold;">7</td>
+<td style="text-align: right; font-weight: bold;">10</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-style: italic;">Agaricia agaricites</td>
-<td style="text-align: left;">Agaricia agaricites</td>
-<td style="text-align: left;">Brooder</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">7</td>
+<td style="text-align: left;">Brood</td>
 <td style="text-align: right;">0.33</td>
-<td style="text-align: right;">0.13</td>
-<td style="text-align: right;">100.0</td>
-<td style="text-align: right;">61.9</td>
+<td style="text-align: right;">0.19</td>
+<td style="text-align: right;">100.00</td>
+<td style="text-align: right;">61.90</td>
 <td style="text-align: right;">0.33</td>
 <td style="text-align: right;">0.22</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">7</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-style: italic;">Orbicella faveolata</td>
-<td style="text-align: left;">Orbicella faveolata</td>
-<td style="text-align: left;">Broadcaster</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">9</td>
-<td style="text-align: right;">6</td>
+<td style="text-align: left;">Broadcast</td>
 <td style="text-align: right;">0.24</td>
-<td style="text-align: right;">0.15</td>
-<td style="text-align: right;">60.3</td>
-<td style="text-align: right;">71.4</td>
+<td style="text-align: right;">0.21</td>
+<td style="text-align: right;">60.29</td>
+<td style="text-align: right;">71.43</td>
 <td style="text-align: right;">0.40</td>
 <td style="text-align: right;">0.21</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">6</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-style: italic;">Colpophyllia natans</td>
-<td style="text-align: left;">Colpophyllia natans</td>
-<td style="text-align: left;">Broadcaster</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">11</td>
+<td style="text-align: left;">Broadcast</td>
 <td style="text-align: right;">0.21</td>
 <td style="text-align: right;">0.02</td>
-<td style="text-align: right;">81.5</td>
-<td style="text-align: right;">38.1</td>
+<td style="text-align: right;">81.48</td>
+<td style="text-align: right;">38.10</td>
 <td style="text-align: right;">0.26</td>
 <td style="text-align: right;">0.05</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">12</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-style: italic;">Diploria labyrinthiformis</td>
-<td style="text-align: left;">Diploria labyrinthiformis</td>
-<td style="text-align: left;">Broadcaster</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">11</td>
-<td style="text-align: right;">14</td>
+<td style="text-align: left;">Broadcast</td>
 <td style="text-align: right;">0.15</td>
 <td style="text-align: right;">0.01</td>
-<td style="text-align: right;">95.0</td>
-<td style="text-align: right;">23.8</td>
+<td style="text-align: right;">95.00</td>
+<td style="text-align: right;">23.81</td>
 <td style="text-align: right;">0.15</td>
 <td style="text-align: right;">0.03</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">14</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-style: italic;">Dichocoenia stokesii</td>
-<td style="text-align: left;">Dichocoenia stokesii</td>
-<td style="text-align: left;">Broadcaster</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">-</td>
+<td style="text-align: left;">Broadcast</td>
 <td style="text-align: right;">0.11</td>
 <td style="text-align: right;">0.00</td>
-<td style="text-align: right;">22.5</td>
-<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">22.52</td>
+<td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.16</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">12</td>
 <td style="text-align: right;">-</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-style: italic;">Dendrogyra cylindrus</td>
-<td style="text-align: left;">Dendrogyra cylindrus</td>
-<td style="text-align: left;">Broadcaster</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">13</td>
-<td style="text-align: right;">-</td>
+<td style="text-align: left;">Broadcast</td>
 <td style="text-align: right;">0.09</td>
 <td style="text-align: right;">0.00</td>
-<td style="text-align: right;">28.7</td>
-<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">28.71</td>
+<td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.12</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">13</td>
 <td style="text-align: right;">-</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-style: italic;">Madracis mirabilis</td>
-<td style="text-align: left;">Madracis mirabilis</td>
-<td style="text-align: left;">Brooder</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">13</td>
+<td style="text-align: left;">Brood</td>
 <td style="text-align: right;">0.05</td>
-<td style="text-align: right;">0.01</td>
-<td style="text-align: right;">31.4</td>
-<td style="text-align: right;">23.8</td>
+<td style="text-align: right;">0.03</td>
+<td style="text-align: right;">31.38</td>
+<td style="text-align: right;">23.81</td>
 <td style="text-align: right;">0.07</td>
 <td style="text-align: right;">0.05</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">11</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-style: italic;">Acropora cervicornis</td>
-<td style="text-align: left;">Acropora cervicornis</td>
-<td style="text-align: left;">Broadcaster</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">15</td>
-<td style="text-align: right;">-</td>
+<td style="text-align: left;">Broadcast</td>
 <td style="text-align: right;">0.03</td>
 <td style="text-align: right;">0.00</td>
-<td style="text-align: right;">15.7</td>
-<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">15.67</td>
+<td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.04</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">15</td>
 <td style="text-align: right;">-</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-style: italic;">Meandrina meandrites</td>
-<td style="text-align: left;">Meandrina meandrites</td>
-<td style="text-align: left;">Broadcaster</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">-</td>
+<td style="text-align: left;">Broadcast</td>
 <td style="text-align: right;">0.02</td>
 <td style="text-align: right;">0.00</td>
-<td style="text-align: right;">34.2</td>
-<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">34.19</td>
+<td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.06</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">16</td>
 <td style="text-align: right;">-</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left; font-style: italic;">Stephanocoenia intercepta</td>
-<td style="text-align: left;">Stephanocoenia intercepta</td>
-<td style="text-align: left;">Broadcaster</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">17</td>
-<td style="text-align: right;">8</td>
+<td style="text-align: left; font-style: italic;">Stephanocoenia intersepta</td>
+<td style="text-align: left;">Broadcast</td>
 <td style="text-align: right;">0.02</td>
-<td style="text-align: right;">0.04</td>
-<td style="text-align: right;">36.0</td>
-<td style="text-align: right;">47.6</td>
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">36.05</td>
+<td style="text-align: right;">47.62</td>
 <td style="text-align: right;">0.07</td>
 <td style="text-align: right;">0.08</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">8</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-style: italic;">Eusmilia fastigiata</td>
-<td style="text-align: left;">Eusmilia fastigiata</td>
-<td style="text-align: left;">Broadcaster</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">16</td>
+<td style="text-align: left;">Broadcast</td>
 <td style="text-align: right;">0.02</td>
 <td style="text-align: right;">0.00</td>
-<td style="text-align: right;">48.2</td>
-<td style="text-align: right;">14.3</td>
+<td style="text-align: right;">48.24</td>
+<td style="text-align: right;">14.29</td>
 <td style="text-align: right;">0.04</td>
 <td style="text-align: right;">0.02</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">17</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-style: italic;">Mycetophyllia lamarckiana</td>
-<td style="text-align: left;">Mycetophyllia lamarckiana</td>
-<td style="text-align: left;">Brooder</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">19</td>
-<td style="text-align: right;">-</td>
+<td style="text-align: left;">Brood</td>
 <td style="text-align: right;">0.01</td>
 <td style="text-align: right;">0.00</td>
-<td style="text-align: right;">19.0</td>
-<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">19.00</td>
+<td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.03</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">19</td>
 <td style="text-align: right;">-</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-style: italic;">Madracis decactis</td>
-<td style="text-align: left;">Madracis decactis</td>
-<td style="text-align: left;">Brooder</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">12</td>
+<td style="text-align: left;">Brood</td>
 <td style="text-align: right;">0.01</td>
 <td style="text-align: right;">0.02</td>
-<td style="text-align: right;">23.7</td>
-<td style="text-align: right;">38.1</td>
+<td style="text-align: right;">23.71</td>
+<td style="text-align: right;">38.10</td>
 <td style="text-align: right;">0.04</td>
 <td style="text-align: right;">0.04</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">13</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-style: italic;">Mycetophyllia ferox</td>
-<td style="text-align: left;">Mycetophyllia ferox</td>
-<td style="text-align: left;">Brooder</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">21</td>
-<td style="text-align: right;">-</td>
+<td style="text-align: left;">Brood</td>
 <td style="text-align: right;">0.01</td>
 <td style="text-align: right;">0.00</td>
-<td style="text-align: right;">9.7</td>
-<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">9.71</td>
+<td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.03</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">21</td>
 <td style="text-align: right;">-</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-style: italic;">Pseudodiploria clivosa</td>
-<td style="text-align: left;">Pseudodiploria clivosa</td>
-<td style="text-align: left;">Broadcaster</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">22</td>
-<td style="text-align: right;">-</td>
+<td style="text-align: left;">Broadcast</td>
 <td style="text-align: right;">0.01</td>
 <td style="text-align: right;">0.00</td>
-<td style="text-align: right;">3.3</td>
-<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">3.33</td>
+<td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.04</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">22</td>
 <td style="text-align: right;">-</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-style: italic;">Favia fragum</td>
-<td style="text-align: left;">Favia fragum</td>
-<td style="text-align: left;">Brooder</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">23</td>
-<td style="text-align: right;">-</td>
+<td style="text-align: left;">Brood</td>
 <td style="text-align: right;">0.01</td>
 <td style="text-align: right;">0.00</td>
-<td style="text-align: right;">18.5</td>
-<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">18.52</td>
+<td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.02</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">23</td>
 <td style="text-align: right;">-</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-style: italic;">Mycetophyllia aliciae</td>
-<td style="text-align: left;">Mycetophyllia aliciae</td>
-<td style="text-align: left;">Brooder</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">24</td>
-<td style="text-align: right;">15</td>
+<td style="text-align: left;">Brood</td>
 <td style="text-align: right;">0.00</td>
-<td style="text-align: right;">0.00</td>
-<td style="text-align: right;">9.0</td>
-<td style="text-align: right;">9.5</td>
+<td style="text-align: right;">0.01</td>
+<td style="text-align: right;">9.05</td>
+<td style="text-align: right;">9.52</td>
 <td style="text-align: right;">0.02</td>
 <td style="text-align: right;">0.05</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">15</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-style: italic;">Isophyllia sinuosa</td>
-<td style="text-align: left;">Isophyllia sinuosa</td>
-<td style="text-align: left;">Brooder</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">25</td>
-<td style="text-align: right;">-</td>
+<td style="text-align: left;">Brood</td>
 <td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.00</td>
-<td style="text-align: right;">3.3</td>
-<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">3.33</td>
+<td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.02</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">25</td>
 <td style="text-align: right;">-</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-style: italic;">Porites furcata</td>
-<td style="text-align: left;">Porites furcata</td>
-<td style="text-align: left;">Brooder</td>
-<td style="text-align: left;">Rare</td>
+<td style="text-align: left;">Brood</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">8.00</td>
+<td style="text-align: right;">9.52</td>
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">0.02</td>
 <td style="text-align: right;">26</td>
-<td style="text-align: right;">17</td>
-<td style="text-align: right;">0.00</td>
-<td style="text-align: right;">0.00</td>
-<td style="text-align: right;">8.0</td>
-<td style="text-align: right;">9.5</td>
-<td style="text-align: right;">0.02</td>
-<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">16</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left; font-style: italic;">Helioseris cucullata</td>
-<td style="text-align: left;">Helioseris cucullata</td>
-<td style="text-align: left;">Brooder</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">27</td>
-<td style="text-align: right;">18</td>
+<td style="text-align: left;">Brood</td>
 <td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.00</td>
-<td style="text-align: right;">7.3</td>
-<td style="text-align: right;">4.8</td>
+<td style="text-align: right;">7.33</td>
+<td style="text-align: right;">4.76</td>
 <td style="text-align: right;">0.02</td>
 <td style="text-align: right;">0.01</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">18</td>
 </tr>
 <tr class="even">
 <td style="text-align: left; font-style: italic;">Siderastrea radians</td>
-<td style="text-align: left;">Siderastrea radians</td>
-<td style="text-align: left;">Brooder</td>
-<td style="text-align: left;">Rare</td>
-<td style="text-align: right;">28</td>
-<td style="text-align: right;">-</td>
+<td style="text-align: left;">Brood</td>
 <td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.00</td>
-<td style="text-align: right;">2.9</td>
-<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">2.86</td>
+<td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.02</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">28</td>
 <td style="text-align: right;">-</td>
 </tr>
 </tbody>
@@ -1338,29 +1510,313 @@ Table&nbsp;3: Descriptive statistics for coral species in the VINPS monitoring p
 </figure>
 </div>
 </div>
-</section>
-<section id="step-14-save-the-analysis-objects" class="level2">
-<h2 data-anchor-id="step-14-save-the-analysis-objects">Step 14 — Save the analysis objects</h2>
-<p>The analysis objects are written to a timestamped RData file under <code>data/rdata/</code>, tagged with the program and the version (as published or updated) so the two ranges never overwrite each other. The manuscript-values page loads the most recent file for each program and version and reads every derived number from these saved objects, rather than repeating the computation. The derived CSVs written elsewhere are left unchanged.</p>
-</section>
-<section id="step-15-si-table-taxa-excluded-from-the-trend-analysis" class="level2">
-<h2 data-anchor-id="step-15-si-table-taxa-excluded-from-the-trend-analysis">Step 15 — SI table: taxa excluded from the trend analysis</h2>
-<p>The trend model runs only on species that were part of the baseline community, so that a modeled slope reflects a species present at the outset rather than one that arrived mid-record. Some species were observed at least once during the record but not during the baseline period, or could not be assigned a reproductive mode; those are held out of the trend analysis and listed here with the year each was first observed.</p>
+<p>The next table tests whether the number of taxa recorded per site, and their diversity, changed over the record. Each measure is regressed on year with a linear mixed model with a random intercept for site.</p>
 <div class="cell">
 <details class="code-fold">
-<summary>Step 15 code: taxa observed but absent from the baseline community</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>.excl <span class="ot">&lt;-</span> <span class="fu">excluded_taxa_table</span>(species_yeargroup_observed, baseline<span class="sc">$</span>coralSpecies, <span class="st">"coralSpecies"</span>)</span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">kbl</span>(.excl, <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>),</span>
-<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">caption =</span> <span class="st">"Taxa excluded from trend analyses because they were not recorded during the baseline period (2001–2005 for TCRMP and VINPS; 1992–1996 for CSUN). For each taxon, the program and year of first observation at shallow monitoring sites are shown. CSUN taxa are at the genus level; TCRMP and VINPS taxa are at the species level."</span>) <span class="sc">|&gt;</span></span>
-<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable_styling</span>(<span class="at">bootstrap_options =</span> <span class="fu">c</span>(<span class="st">"striped"</span>, <span class="st">"hover"</span>, <span class="st">"condensed"</span>), <span class="at">full_width =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
-<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">column_spec</span>(<span class="dv">1</span>, <span class="at">italic =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<summary>Step 14 code: trends in richness and diversity per site</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>taxon_modes <span class="ot">&lt;-</span> <span class="fu">reproductive_modes</span>(<span class="st">"../.."</span>, taxon_level)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>richness <span class="ot">&lt;-</span> <span class="fu">richness_trends</span>(scoped, taxon_modes, <span class="at">from =</span> <span class="cf">if</span> (program <span class="sc">==</span> <span class="st">"CSUN"</span>) <span class="dv">2001</span> <span class="cf">else</span> <span class="sc">-</span><span class="cn">Inf</span>)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>.sgn <span class="ot">&lt;-</span> <span class="cf">function</span>(x, k) <span class="fu">ifelse</span>(<span class="fu">round</span>(x, k) <span class="sc">&gt;</span> <span class="dv">0</span>, <span class="fu">paste0</span>(<span class="st">"+"</span>, <span class="fu">fmt_num</span>(x, k)), <span class="fu">fmt_num</span>(x, k))</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>.rich_rows <span class="ot">&lt;-</span> <span class="cf">function</span>(r) <span class="fu">data.frame</span>(<span class="at">Measure =</span> r<span class="sc">$</span>Measure,</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">Change per decade (95% CI)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">"%s (%s to %s)"</span>, <span class="fu">.sgn</span>(r<span class="sc">$</span>estimate, <span class="dv">2</span>), <span class="fu">fmt_num</span>(r<span class="sc">$</span>lo95, <span class="dv">2</span>), <span class="fu">fmt_num</span>(r<span class="sc">$</span>hi95, <span class="dv">2</span>)),</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">P =</span> <span class="fu">fmt_p_cell</span>(r<span class="sc">$</span>p.value), <span class="st">`</span><span class="at">Site-years</span><span class="st">`</span> <span class="ot">=</span> r<span class="sc">$</span>site_years, <span class="at">Sites =</span> r<span class="sc">$</span>sites, <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="fu">kbl</span>(<span class="fu">.rich_rows</span>(richness), <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>), <span class="at">caption =</span> <span class="fu">sprintf</span>(</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Trends in taxonomic richness and diversity per site, %s, %d to %d (table S10). Slopes are changes per decade with 95%% confidence intervals and P values from Wald z tests."</span>, program, richness<span class="sc">$</span>first[<span class="dv">1</span>], richness<span class="sc">$</span>last[<span class="dv">1</span>])) <span class="sc">|&gt;</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">style_table</span>() <span class="sc">|&gt;</span> <span class="fu">row_spec</span>(<span class="fu">which</span>(richness<span class="sc">$</span>p.value <span class="sc">&lt;</span> <span class="fl">0.05</span>), <span class="at">bold =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div id="tbl-vinps-excluded" class="cell quarto-float quarto-figure quarto-figure-center">
+<div id="tbl-program-richness" class="cell quarto-float quarto-figure quarto-figure-center">
 <figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-vinps-excluded-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;4: Taxa excluded from trend analyses because they were not recorded during the baseline period (2001–2005 for TCRMP and VINPS; 1992–1996 for CSUN). For each taxon, the program and year of first observation at shallow monitoring sites are shown. CSUN taxa are at the genus level; TCRMP and VINPS taxa are at the species level.
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-program-richness-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6: Trends in taxonomic richness and diversity per site, VINPS, 2001 to 2024 (table S10). Slopes are changes per decade with 95% confidence intervals and P values from Wald z tests.
 </figcaption>
-<div aria-describedby="tbl-vinps-excluded-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div aria-describedby="tbl-program-richness-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="table table-striped table-hover table-condensed do-not-create-environment cell caption-top table-sm small">
+<thead>
+<tr class="header">
+<th style="text-align: left;" data-quarto-table-cell-role="th">Measure</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Change per decade (95% CI)</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">P</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Site-years</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Sites</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Taxa recorded per site</td>
+<td style="text-align: right;">−0.52 (−1.07 to 0.03)</td>
+<td style="text-align: right;">0.065</td>
+<td style="text-align: right;">148</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left; font-weight: bold;">Broadcasting taxa per site</td>
+<td style="text-align: right; font-weight: bold;">−0.69 (−1.05 to −0.34)</td>
+<td style="text-align: right; font-weight: bold;">&lt; 0.001</td>
+<td style="text-align: right; font-weight: bold;">148</td>
+<td style="text-align: right; font-weight: bold;">7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Brooding taxa per site</td>
+<td style="text-align: right;">+0.18 (−0.18 to 0.54)</td>
+<td style="text-align: right;">0.323</td>
+<td style="text-align: right;">148</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left; font-weight: bold;">Shannon diversity (H′)</td>
+<td style="text-align: right; font-weight: bold;">+0.06 (0.01 to 0.11)</td>
+<td style="text-align: right; font-weight: bold;">0.016</td>
+<td style="text-align: right; font-weight: bold;">148</td>
+<td style="text-align: right; font-weight: bold;">7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left; font-weight: bold;">Pielou evenness (J′)</td>
+<td style="text-align: right; font-weight: bold;">+0.04 (0.02 to 0.05)</td>
+<td style="text-align: right; font-weight: bold;">&lt; 0.001</td>
+<td style="text-align: right; font-weight: bold;">148</td>
+<td style="text-align: right; font-weight: bold;">7</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="step-15.-refits-of-the-group-model" class="level2">
+<h2 data-anchor-id="step-15.-refits-of-the-group-model">Step 15. Refits of the group model</h2>
+<details class="code-fold">
+<summary>Step 15 code: read the refits (fit by R/refits.R)</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>refits <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"../../data/results/table_S15_refits.csv"</span>, <span class="at">check.names =</span> <span class="cn">FALSE</span>, <span class="at">encoding =</span> <span class="st">"UTF-8"</span>)</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>refits <span class="ot">&lt;-</span> refits[refits<span class="sc">$</span>Program <span class="sc">==</span> program, ]</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"We refit the group model in several ways, each with the random structure of the main model. The script `R/refits.R` fits these models over the years analyzed in the paper, and this table reads its results.</span><span class="sc">\n\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<details class="code-fold">
+<summary>Step 15 code: read the refits (fit by R/refits.R)</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>.bold <span class="ot">&lt;-</span> <span class="cf">function</span>(x, i) <span class="fu">cell_spec</span>(<span class="fu">gsub</span>(<span class="st">"&lt;"</span>, <span class="st">"&amp;lt;"</span>, x, <span class="at">fixed =</span> <span class="cn">TRUE</span>), <span class="at">bold =</span> i, <span class="at">escape =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>refits <span class="sc">|&gt;</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="st">`</span><span class="at">Year × Reproductive mode</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">.bold</span>(<span class="st">`</span><span class="at">Year × Reproductive mode</span><span class="st">`</span>, sig_mode), <span class="st">`</span><span class="at">Year × Rarity</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">.bold</span>(<span class="st">`</span><span class="at">Year × Rarity</span><span class="st">`</span>, sig_rarity)) <span class="sc">|&gt;</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(Refit, <span class="st">`</span><span class="at">Year × Reproductive mode</span><span class="st">`</span>, <span class="st">`</span><span class="at">Year × Rarity</span><span class="st">`</span>, <span class="st">`</span><span class="at">ΔAIC</span><span class="st">`</span>) <span class="sc">|&gt;</span></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kbl</span>(<span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>), <span class="at">escape =</span> <span class="cn">FALSE</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">caption =</span> <span class="fu">sprintf</span>(</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Refits of the group model, %s (table S15). Coefficients are in log10 odds per year ± SE, with P values from Wald z tests. For one species per genus, each cell gives the median coefficient over the converged fits, the 2.5th and 97.5th percentiles in brackets, and the number of fits with P &lt; 0.05."</span>, program)) <span class="sc">|&gt;</span></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">style_table</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div id="tbl-program-refits" class="cell quarto-float quarto-figure quarto-figure-center">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-program-refits-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;7: Refits of the group model, VINPS (table S15). Coefficients are in log10 odds per year ± SE, with P values from Wald z tests. For one species per genus, each cell gives the median coefficient over the converged fits, the 2.5th and 97.5th percentiles in brackets, and the number of fits with P
+</figcaption>
+<div aria-describedby="tbl-program-refits-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<p>We refit the group model in several ways, each with the random structure of the main model. The script <code>R/refits.R</code> fits these models over the years analyzed in the paper, and this table reads its results.</p>
+<table class="table table-striped table-hover table-condensed cell caption-top table-sm small">
+<thead>
+<tr class="header">
+<th style="text-align: left;" data-quarto-table-cell-role="th">Refit</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Year × Reproductive mode</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Year × Rarity</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">ΔAIC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Year as a natural spline (3 df)</td>
+<td style="text-align: right;"><span style=" font-weight: bold;    ">0.0359 ± 0.0088 (&lt; 0.001)</span></td>
+<td style="text-align: right;"><span style="     ">−0.0006 ± 0.0091 (0.951)</span></td>
+<td style="text-align: right;">−1.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Records summed to genera</td>
+<td style="text-align: right;"><span style=" font-weight: bold;    ">0.0391 ± 0.0078 (&lt; 0.001)</span></td>
+<td style="text-align: right;"><span style="     ">0.0049 ± 0.0079 (0.535)</span></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">One species per genus (every combination)</td>
+<td style="text-align: right;"><span style=" font-weight: bold;    ">0.0387 [0.0294 to 0.0521]; P &lt; 0.05 in 136 of 136</span></td>
+<td style="text-align: right;"><span style="     ">−0.0082 [−0.0162 to 0.0156]; P &lt; 0.05 in 0 of 136</span></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Orbicella removed</td>
+<td style="text-align: right;"><span style=" font-weight: bold;    ">0.0315 ± 0.0074 (&lt; 0.001)</span></td>
+<td style="text-align: right;"><span style="     ">−0.0110 ± 0.0076 (0.152)</span></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Rarity cut moved 1 taxon toward common</td>
+<td style="text-align: right;"><span style=" font-weight: bold;    ">0.0311 ± 0.0094 (&lt; 0.001)</span></td>
+<td style="text-align: right;"><span style="     ">0.0016 ± 0.0095 (0.863)</span></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Rarity cut moved 2 taxa toward common</td>
+<td style="text-align: right;"><span style=" font-weight: bold;    ">0.0311 ± 0.0090 (&lt; 0.001)</span></td>
+<td style="text-align: right;"><span style="     ">−0.0129 ± 0.0093 (0.168)</span></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Rarity cut moved 3 taxa toward common</td>
+<td style="text-align: right;"><span style=" font-weight: bold;    ">0.0320 ± 0.0097 (&lt; 0.001)</span></td>
+<td style="text-align: right;"><span style="     ">−0.0040 ± 0.0102 (0.699)</span></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Rarity cut moved 1 taxon toward rare</td>
+<td style="text-align: right;"><span style=" font-weight: bold;    ">0.0317 ± 0.0094 (&lt; 0.001)</span></td>
+<td style="text-align: right;"><span style="     ">−0.0055 ± 0.0095 (0.563)</span></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Rarity cut moved 2 taxa toward rare</td>
+<td style="text-align: right;"><span style=" font-weight: bold;    ">0.0346 ± 0.0098 (&lt; 0.001)</span></td>
+<td style="text-align: right;"><span style="     ">0.0013 ± 0.0098 (0.892)</span></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Rarity cut moved 3 taxa toward rare</td>
+<td style="text-align: right;"><span style=" font-weight: bold;    ">0.0345 ± 0.0108 (0.001)</span></td>
+<td style="text-align: right;"><span style="     ">0.0024 ± 0.0107 (0.821)</span></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">2014 to 2023 only</td>
+<td style="text-align: right;"><span style=" font-weight: bold;    ">0.0334 ± 0.0129 (0.009)</span></td>
+<td style="text-align: right;"><span style="     ">−0.0246 ± 0.0138 (0.075)</span></td>
+<td style="text-align: right;"></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="step-16.-linear-model-for-comparison" class="level2">
+<h2 data-anchor-id="step-16.-linear-model-for-comparison">Step 16. Linear model, for comparison</h2>
+<p>This step fits a linear model of log10-transformed group-mean percent cover with the same eight terms and heteroscedasticity-consistent (HC3) standard errors <span class="citation" data-cites="Zeileis2004">(<a href="#ref-Zeileis2004" role="doc-biblioref"><em>2</em></a>)</span>. Site-years with zero group-mean cover cannot be log-transformed, so this model leaves them out.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Step 16 code: linear model of log10 group-mean cover</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>linear <span class="ot">&lt;-</span> <span class="fu">fit_linear_hc3</span>(counts)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="fu">coef_table</span>(linear<span class="sc">$</span>coef, linear<span class="sc">$</span>rows, <span class="at">column =</span> <span class="st">"Est. ± SE (P-value)"</span>, <span class="at">caption =</span> <span class="fu">sprintf</span>(</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Linear model of log10 group-mean cover, %s, for comparison (table S14). Coefficients, HC3 standard errors, and P values (t tests)."</span>, program))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div id="tbl-program-linear" class="cell quarto-float quarto-figure quarto-figure-center">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-program-linear-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;8: Linear model of log10 group-mean cover, VINPS, for comparison (table S14). Coefficients, HC3 standard errors, and P values (t tests).
+</figcaption>
+<div aria-describedby="tbl-program-linear-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="table table-striped table-hover table-condensed do-not-create-environment cell caption-top table-sm small">
+<thead>
+<tr class="header">
+<th style="text-align: left;" data-quarto-table-cell-role="th">Predictor</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Est. ± SE (P-value)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Intercept</td>
+<td style="text-align: right;">0.082 ± 0.053 (0.119)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left; font-weight: bold;">Year</td>
+<td style="text-align: right; font-weight: bold;">−0.0115 ± 0.0038 (0.002)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left; font-weight: bold;">Rarity (rare)</td>
+<td style="text-align: right; font-weight: bold;">−1.063 ± 0.076 (&lt; 0.001)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left; font-weight: bold;">Reproductive mode (brooder)</td>
+<td style="text-align: right; font-weight: bold;">−0.414 ± 0.077 (&lt; 0.001)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Year × Rarity</td>
+<td style="text-align: right;">0.0022 ± 0.0055 (0.686)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left; font-weight: bold;">Year × Reproductive mode</td>
+<td style="text-align: right; font-weight: bold;">0.0272 ± 0.0051 (&lt; 0.001)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Rarity × Reproductive mode</td>
+<td style="text-align: right;">−0.021 ± 0.113 (0.854)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left; font-weight: bold;">Year × Rarity × Reproductive mode</td>
+<td style="text-align: right; font-weight: bold;">−0.0248 ± 0.0083 (0.003)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Adj. R²</td>
+<td style="text-align: right;">0.795</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RSE</td>
+<td style="text-align: right;">0.312</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">df</td>
+<td style="text-align: right;">581</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Observations</td>
+<td style="text-align: right;">589</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Zero group means left out</td>
+<td style="text-align: right;">3</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="step-17.-model-diagnostics" class="level2">
+<h2 data-anchor-id="step-17.-model-diagnostics">Step 17. Model diagnostics</h2>
+<p>We checked the group model with simulated quantile residuals from 1,000 simulations with the random effects redrawn (R package DHARMa <span class="citation" data-cites="Hartig2022">(<a href="#ref-Hartig2022" role="doc-biblioref"><em>3</em></a>)</span>). If a model describes the data, these residuals are spread evenly between 0 and 1.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Step 17 code: simulated quantile residuals</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>diagnostics <span class="ot">&lt;-</span> <span class="fu">dharma_check</span>(model_full, analysis_data)</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dharma_plot</span>(diagnostics)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div id="fig-program-diagnostics" class="quarto-float quarto-figure quarto-figure-center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-program-diagnostics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="03_vinps_files/figure-html/fig-program-diagnostics-1.png" class="img-fluid figure-img" width="1152">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-program-diagnostics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Diagnostics for the group model, VINPS (fig.&nbsp;S1). From left to right: quantile-quantile plot against the uniform distribution, with the Kolmogorov-Smirnov test of uniformity, the dispersion test (ratio of observed to simulated variance), and the observed and expected numbers of zeros; residuals against the rank of the fixed-effect prediction; residuals against year; and residuals by group. Red lines are the 0.25, 0.5, and 0.75 quantiles. Residuals from the same year or series move together, so waves along year are expected.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="step-18.-taxa-excluded-from-the-trend-analysis" class="level2">
+<h2 data-anchor-id="step-18.-taxa-excluded-from-the-trend-analysis">Step 18. Taxa excluded from the trend analysis</h2>
+<p>The models run only on taxa recorded during the baseline period, so that a modeled slope reflects a taxon present at the outset. The taxa below were recorded later in the record.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Step 18 code: taxa observed but absent from the baseline period</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>excluded <span class="ot">&lt;-</span> <span class="fu">excluded_taxa_table</span>(yeargroup_observed, baseline<span class="sc">$</span>taxon, <span class="st">"taxon"</span>)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="fu">kbl</span>(excluded, <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>), <span class="at">caption =</span> <span class="fu">sprintf</span>(</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Taxa excluded from the trend analyses because they were not recorded during the baseline period, %s (table S13). The year is the first year of the five-year period in which the taxon was first observed."</span>, earliest_year_group)) <span class="sc">|&gt;</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">style_table</span>() <span class="sc">|&gt;</span> <span class="fu">column_spec</span>(<span class="dv">1</span>, <span class="at">italic =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div id="tbl-program-excluded" class="cell quarto-float quarto-figure quarto-figure-center">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-program-excluded-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;9: Taxa excluded from the trend analyses because they were not recorded during the baseline period, 2001-2005 (table S13). The year is the first year of the five-year period in which the taxon was first observed.
+</figcaption>
+<div aria-describedby="tbl-program-excluded-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="table table-striped table-hover table-condensed do-not-create-environment cell caption-top table-sm small">
 <thead>
@@ -1399,7 +1855,7 @@ Table&nbsp;4: Taxa excluded from trend analyses because they were not recorded d
 <td style="text-align: right;">2011</td>
 </tr>
 <tr class="even">
-<td style="text-align: left; font-style: italic;">Isopyhyllastrea rigida</td>
+<td style="text-align: left; font-style: italic;">Isophyllastrea rigida</td>
 <td style="text-align: right;">2006</td>
 </tr>
 <tr class="odd">
@@ -1414,32 +1870,25 @@ Table&nbsp;4: Taxa excluded from trend analyses because they were not recorded d
 </div>
 </div>
 </section>
-<section id="step-16-si-figure-model-diagnostics" class="level2">
-<h2 data-anchor-id="step-16-si-figure-model-diagnostics">Step 16 — SI figure: model diagnostics</h2>
-<p>The coefficient table uses HC3 robust standard errors because the residual variance is not constant across groups. These diagnostic panels show why. Residuals versus fitted values reveal the unequal spread, the normal Q-Q plot shows the tails, and the residual distribution summarizes the whole. The robust standard errors used throughout the analysis are the response to exactly this structure.</p>
-<div class="cell">
-<details class="code-fold">
-<summary>Step 16 code: model diagnostics from the fitted model</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">model_diagnostics_plot</span>(model_full)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output-display">
-<div id="fig-vinps-diagnostics" class="quarto-float quarto-figure quarto-figure-center">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-vinps-diagnostics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="03_vinps_files/figure-html/fig-vinps-diagnostics-1.png" class="img-fluid figure-img" width="1056">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-vinps-diagnostics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2: Diagnostic plots for linear models of log₁₀-transformed coral cover. Models were fit independently for (A-C) TCRMP species-level data, (D-F) VINPS species-level data, and (G-I) CSUN genus-level data. Columns from left to right display: Residuals versus fitted values plots, which are used to assess linearity of relationships and homogeneity of variance (homoscedasticity); Normal Q-Q (quantile-quantile) plots of standardized residuals, used to assess the normality of the residuals by comparing their distribution to a theoretical normal distribution; and Histograms of standardized residuals with an overlaid kernel density estimate (blue line), providing a visual representation of the distribution of residuals, further aiding in the assessment of normality.
-</figcaption>
-</figure>
-</div>
-</div>
-</div>
+<section id="step-19.-save-the-analysis-objects" class="level2">
+<h2 data-anchor-id="step-19.-save-the-analysis-objects">Step 19. Save the analysis objects</h2>
+<p>The analysis objects go to a timestamped RData file under <code>data/rdata/</code>, tagged with the program and the version. The other pages and the scripts in <code>R/</code> read their numbers from these files.</p>
+
 
 
 </section>
 
-</main> <!-- /main -->
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body" role="list">
+<div id="ref-BrooksEtAl2017" class="csl-entry" role="listitem">
+<div class="csl-left-margin">1. </div><div class="csl-right-inline">M. E. Brooks, K. Kristensen, K. J. van Benthem, A. Magnusson, C. W. Berg, A. Nielsen, H. J. Skaug, M. Mächler, B. M. Bolker, <span class="nocase">glmmTMB</span> balances speed and flexibility among packages for zero-inflated generalized linear mixed modeling. <em>The R Journal</em> <strong>9</strong>, 378–400 (2017).</div>
+</div>
+<div id="ref-Zeileis2004" class="csl-entry" role="listitem">
+<div class="csl-left-margin">2. </div><div class="csl-right-inline">A. Zeileis, <a href="https://doi.org/10.18637/jss.v011.i10">Econometric computing with <span>HC</span> and <span>HAC</span> covariance matrix estimators</a>. <em>Journal of Statistical Software</em> <strong>11</strong>, 1–17 (2004).</div>
+</div>
+<div id="ref-Hartig2022" class="csl-entry" role="listitem">
+<div class="csl-left-margin">3. </div><div class="csl-right-inline">F. Hartig, <span>DHARMa</span>: Residual diagnostics for hierarchical (multi-level/mixed) regression models (2022). <a href="https://CRAN.R-project.org/package=DHARMa">https://CRAN.R-project.org/package=DHARMa</a>.</div>
+</div>
+</div></section></div></main> <!-- /main -->
 <script>
 (function () {
   var path = location.pathname;

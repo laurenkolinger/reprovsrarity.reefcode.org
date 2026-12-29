@@ -26,8 +26,8 @@ rdata_dir <- function() file.path(find_repo_root(), "data", "rdata")
 #     present (cover > 0); years with no active site are dropped (matches the manuscript's
 #     year >= yearadded filter over the zero-filled site grid). Start/End = mean over the period.
 #   - Local cover(taxon) = mean cover across present (cover > 0) site-years within the period.
-#   - Start cover = baseline mean cover (meancov). End cover = zero-filled mean cover across
-#     active sites over the end years. Ranks: start = baseline rank; end = rank of end cover.
+#   - Start cover = baseline mean cover (meancov). End cover = mean cover over the surveyed
+#     site-years of the end period at the sites within the taxon's range. Ranks: start = baseline rank; end = rank of end cover.
 compute_change_metrics <- function(benthiccover, baseline, sitedat, earliest_year_group, taxon_col) {
   bc   <- benthiccover
   base <- baseline
@@ -58,17 +58,16 @@ compute_change_metrics <- function(benthiccover, baseline, sitedat, earliest_yea
     v <- tapply(d$perccover, d[[taxon_col]], mean)
     as.numeric(v[taxa])
   }
+  # Mean cover over the surveyed site-years at the sites within the taxon's range
+  surveyed <- unique(bc[, c("site", "year")])
   cover_end_period <- function(years) {
-    yrs <- intersect(years, data_years)
     vapply(taxa, function(tx) {
-      vals <- vapply(yrs, function(y) {
-        active <- scoped_sites[!is.na(ya[scoped_sites]) & ya[scoped_sites] <= y]
-        if (length(active) == 0) return(NA_real_)
-        d <- bc[bc[[taxon_col]] == tx & bc$year == y & bc$perccover > 0 &
-                !is.na(ya[bc$site]) & ya[bc$site] <= y, ]
-        sum(d$perccover) / length(active)   # zero-filled mean cover across active sites
-      }, numeric(1))
-      mean(vals, na.rm = TRUE)
+      d <- bc[bc[[taxon_col]] == tx, ]
+      rng <- unique(d$site[d$perccover > 0])
+      sy <- surveyed[surveyed$site %in% rng & surveyed$year %in% years, ]
+      if (nrow(sy) == 0) return(0)
+      v <- d$perccover[match(paste(sy$site, sy$year), paste(d$site, d$year))]
+      mean(ifelse(is.na(v), 0, v))
     }, numeric(1))
   }
 
@@ -79,7 +78,7 @@ compute_change_metrics <- function(benthiccover, baseline, sitedat, earliest_yea
   cover_end <- cover_end_period(end_years)
   end_rank <- rep(NA_integer_, length(taxa))
   ok <- !is.na(cover_end) & cover_end > 0
-  end_rank[ok] <- rank(-cover_end[ok], ties.method = "first")
+  end_rank[ok] <- rank(-cover_end[ok], ties.method = "min")
 
   data.frame(
     taxon       = taxa,
@@ -135,7 +134,7 @@ load_latest_program <- function(program, version, dir = rdata_dir()) {
 # SI helpers used by the analysis pages.
 
 # Model diagnostics regenerated from a fitted lm: residuals vs fitted, normal Q-Q, and the
-# residual distribution. Mirrors the manuscript's sfig-model-diagnostics panels.
+# residual distribution. Used for the octocoral model.
 model_diagnostics_plot <- function(model) {
   suppressWarnings(suppressPackageStartupMessages({ library(ggplot2); library(patchwork) }))
   mf <- ggplot2::fortify(model)
@@ -168,4 +167,28 @@ excluded_taxa_table <- function(species_yeargroup_observed, baseline_taxa, taxon
     dplyr::group_by(Taxon = .data[[taxon_col]]) |>
     dplyr::summarise(`Year first observed` = min(.yr), .groups = "drop") |>
     dplyr::arrange(Taxon)
+}
+
+# Spellings in the source files, corrected before the analysis
+fix_taxon_names <- function(x) {
+  fixes <- c("Orbicella franksii" = "Orbicella franksi", "Isopyhyllastrea rigida" = "Isophyllastrea rigida",
+             "Stephanocoenia intercepta" = "Stephanocoenia intersepta", "Isopyhyllastrea" = "Isophyllastrea")
+  ifelse(x %in% names(fixes), unname(fixes[x]), x)
+}
+
+# Reproductive mode of every coral taxon in the trait tables, as a named vector. Used for the richness
+# trends, which count every scoped taxon, including those first recorded after the baseline period.
+reproductive_modes <- function(root, level = c("species", "genus")) {
+  level <- match.arg(level); f <- function(x) utils::read.csv(file.path(root, "data", "collab", x), stringsAsFactors = FALSE)
+  if (level == "species") {
+    a <- f("reproMode_coralSpecies_Mahoney_20250108.csv"); b <- f("reproMode_coralSpecies_Olinger_20250108.csv")
+    d <- data.frame(taxon = c(a$Species, b$coralSpecies), mode = c(a$Reproductive_mode, b$Reproductive_mode))
+  } else {
+    a <- f("reproMode_coralGenera_commonRare_Edmunds.csv")
+    d <- data.frame(taxon = c(sub("^Montastrea cav$", "Montastraea", a$Genus), "Helioseris", "Isophyllia", "Solenastrea"),
+                    mode = c(a$LH.Strategy, "Brooder", "Brooder", "Broadcaster"))
+  }
+  d$taxon <- fix_taxon_names(d$taxon)
+  d <- d[d$mode %in% c("Brooder", "Broadcaster"), ]; d <- d[!duplicated(d$taxon), ]
+  stats::setNames(d$mode, d$taxon)
 }

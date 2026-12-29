@@ -11,17 +11,13 @@ subtitle: "Lasker octocoral program, colony density, 2014 to present"
 
 > Olinger LK, Dahl AD, Feeley MW, Lasker HR, Levitan DR, Mahoney L, Smith TB, Edmunds PJ. Reproductive mode, but not rarity, influences population trajectories in Caribbean corals. In Review 2026.
 
-This page reruns the published octocoral analysis on the full monitoring record rather than
-stopping at the published window. The method, the code, and the site scoping are identical to
-the published page; only the year range differs. As new monitoring years are added to the
-bundled Lasker survey file, this page picks them up automatically and shows how the
-trajectories continue.
+This page reruns the octocoral analysis on the full monitoring record. The method, the code, and the rules for sites and taxa are the same as on the as-published page, and only the range of years differs. When we add monitoring years to the bundled file and render the site again, the new years enter this page.
 
 This analysis uses colony density from the Lasker octocoral survey program, a standalone collaborator dataset bundled with this site, not the Reef Code benthic cover section.
 
 ## Summary
 
-The Lasker octocoral program counts octocoral colonies in fixed quadrats at 3 sites off St. John. Octocorals are the soft corals and sea fans. The published analysis covered 2014 through 2024. This page runs the same analysis over the full bundled record, from 2014 through the most recent year available. The full analysis runs below, from the colony survey file to the figure (@fig-octo) and the statistics table (@tbl-octo-coef). Every step is folded. Open any block to read the code and the plain-language notes.
+The Lasker octocoral program counts octocoral colonies in quadrats at 3 sites on the southern shore of St. John. Octocorals are the soft corals and sea fans. The paper covers 2014 to 2024. This page runs the same analysis over every year in the bundled file, so its numbers can differ from those in the paper. The full analysis runs below, from the colony survey file to the figure (@fig-octo) and the coefficient table (@tbl-octo-coef). The code of every step is folded. Open any block to read it.
 
 ```{r params-octo}
 #| code-summary: "Set the parameters for this version: open the range to the full bundled record"

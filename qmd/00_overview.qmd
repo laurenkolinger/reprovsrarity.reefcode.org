@@ -7,110 +7,100 @@ subtitle: "About this study"
 
 ## About this study
 
-This analysis accompanies the manuscript above on how reproductive mode and rarity relate to long term coral population trajectories in the U.S. Virgin Islands. It presents four analyses, one per monitoring program: TCRMP, VINPS, and CSUN track coral cover on the reef, and the octocoral program tracks octocoral colony density.
+This site accompanies the manuscript above. We tested how reproductive mode and rarity relate to long-term trajectories of coral populations in the U.S. Virgin Islands. The site holds four analyses, one for each monitoring program. TCRMP, VINPS, and CSUN measure coral cover, and the octocoral program measures octocoral colony density.
 
-The coral-cover data behind the TCRMP, VINPS, and CSUN analyses comes from the Reef Code benthic cover section. A species-level file backs TCRMP and VINPS ([coral species cover download]({{< var data-source-species >}})); a genus-level file backs CSUN ([coral genera cover download]({{< var data-source-genera >}})).
+We found that cover of broadcast spawners changed by −7% to −2% per year and cover of brooders by −2% to +3% per year. Common and rare taxa declined in cover by equal proportions. At current rates, brooding corals may overtake broadcasting corals in cover by 2033. The [Conclusions](06_interactive.qmd) page gives the main figures and Table 1.
+
+The coral-cover data behind the TCRMP, VINPS, and CSUN analyses come from the Reef Code benthic cover section. TCRMP and VINPS use the species-level file ([coral species cover download]({{< var data-source-species >}})), and CSUN uses the genus-level file ([coral genera cover download]({{< var data-source-genera >}})).
 
 ### Two versions of each analysis
 
-Each analysis appears in two versions. Open a program from the Outputs menu to read the as submitted version, then use the toggle at the top of the page to switch to the updated version and back (as of July 2026, the two are the same).
+Each analysis appears in two versions. Open a program from the Outputs menu to read the as-published version, then use the toggle at the top of the page to switch to the updated version and back.
 
-The **as submitted** version reruns the analysis exactly as in the manuscript. TCRMP and VINPS clip to 2001–2023, CSUN to 1992–2023, and the octocoral program to 2014–2024.
+The **as-published** version is fixed to the paper: 2001 to 2023 for TCRMP and VINPS, 1992 to 2023 for CSUN, and 2014 to 2024 for the octocorals.
 
-The **updated** version reruns the identical analysis: same code, same site and taxon scoping. Only the year range changes. Comparing the two side by side shows whether the pattern reported in the paper is holding, strengthening, or shifting as the record grows.
+The **updated** version runs the same code, with the same rules for sites and taxa, over every year in the bundled files. The TCRMP and VINPS files run through 2024, so their updated pages hold one more survey year than the paper. The CSUN and octocoral files hold no years beyond the paper.
 
 ```{r overview-setup}
 #| include: false
-#| warning: false
-#| message: false
-suppressWarnings(suppressPackageStartupMessages({
-  library(tidyverse); library(kableExtra)
-}))
-source("../_includes/_analysis_helpers.R")
-repo_root <- find_repo_root()
-
-# Load the published baseline classifications, which back the reproductive-mode table and the
-# site table below. If the RData is not present yet (a first render before the analysis pages
-# have run), those tables degrade gracefully.
-asp <- setNames(lapply(c("TCRMP", "VINPS", "CSUN"), function(p)
-  tryCatch(load_latest_program(p, "aspublished", dir = file.path(repo_root, "data", "rdata")),
-           error = function(e) NULL)), c("TCRMP", "VINPS", "CSUN"))
-have_asp <- all(!sapply(asp, is.null))
-taxcol <- c(TCRMP = "coralSpecies", VINPS = "coralSpecies", CSUN = "coralGenera")
+suppressWarnings(suppressPackageStartupMessages({ library(tidyverse); library(kableExtra) }))
+read_table <- function(f) read.csv(file.path("../data/results", f), check.names = FALSE, colClasses = "character", encoding = "UTF-8")
+style <- function(k) kable_styling(k, bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
 ```
 
 ## The monitoring programs
 
-![Long-term coral monitoring sites across the US Virgin Islands from three independent programs: Territorial Coral Reef Monitoring Program (TCRMP, n = 20 sites), Virgin Islands National Park (VINPS, n = 7 sites), and California State University Northridge (CSUN, n = 8 sites). All sites were established before 2006 and are located at 0–20 m depth.](figures/Catalina_Map_300.png){#fig-map width="85%"}
+![Long-term coral monitoring sites in the U.S. Virgin Islands. The 35 monitoring sites (table S1) were established before 2006 at depths of 20 m or less across the three monitoring programs: Territorial Coral Reef Monitoring Program (pins marked T; TCRMP, 20 sites), Virgin Islands National Park Service monitoring (pins marked V; VINPS, 7 sites), and California State University Northridge monitoring (pins marked C; CSUN, 8 sites). (A) The Caribbean, with Puerto Rico and a box that locates (B). (B) The U.S. Virgin Islands (USVI) and the British Virgin Islands (BVI), with St. Croix south of the Virgin Islands Trough, and boxes that locate (C) and (D). (C) St. Thomas and St. John. (D) St. Croix. (E) The Lameshur Bay area on the south coast of St. John, enlarged from the box in (C), with eight CSUN and two VINPS sites. Shading shows water depth (key). Map data: NOAA NCEI Coastal Relief Model and NOAA USVI CUDEM (depth), NOAA historical shoreline and Natural Earth (coastlines), USGS terrain tiles through Mapzen (land relief), and geoBoundaries (CC BY 4.0).](figures/fig1_map.png){#fig-map width="100%" fig-alt="Five-panel map of the 35 coral monitoring sites in the U.S. Virgin Islands, with water depth shaded."}
 
-Our study used time-series analyses on the fringing reefs of St. John, St. Thomas, and St. Croix, US Virgin Islands (@fig-map, @tbl-si-sites). Each program has been established for at least two decades, and each involves annual transect and quadrat surveys at permanent sites across the USVI with different taxonomic foci, resolution, methods, and spatial extent. While combining studies introduces limitations with respect to the contrasts that can be supported, as we show, independent analyses combine to create emergent properties when common results are obtained. For stony corals, the study conducted at the largest spatial scale was completed at 20 sites around all three islands since 2001 by the Territorial Coral Reef Monitoring Program (hereafter "TCRMP"; [@SmithEtAl2016; @KrampitzEtAl2022]). The study with most extensive sampling (n = 20 transects / site) was completed at 7 sites since 2001 by the VI National Park Service (hereafter "VINPS"; [@MillerEtAl2017; @RogersEtAl2009]). The longest study comes from 8 sites (7–14 m depth) between White Point and Cabritte Horn, St. John, that have been studied since 1992 by California State University Northridge (hereafter "CSUN"; [@EdmundsEtAl2024]).
+Our study used time-series analyses on the fringing reefs of St. John, St. Thomas, and St. Croix, US Virgin Islands (@fig-map, @tbl-si-sites). Each program has been established for at least two decades, and each involves annual transect and quadrat surveys at permanent sites across the USVI with different taxonomic foci, resolution, methods, and spatial extent (@tbl-design). While combining studies introduces limitations with respect to the contrasts that can be supported, analyzing each program independently yields robust results where the programs agree. For stony corals, the study conducted at the largest spatial scale was completed at 20 sites around all three islands since 2001 by the Territorial Coral Reef Monitoring Program (TCRMP) [@SmithEtAl2016; @KrampitzEtAl2022]. The study with the most extensive sampling (20 transects per site) was completed at 7 sites since 2001 by the Virgin Islands National Park Service (VINPS) [@MillerEtAl2017; @RogersEtAl2009]. The longest study comes from 8 sites (7 to 14 m depth) between White Point and Cabritte Horn, St. John, that have been studied since 1992 by California State University Northridge (CSUN) [@EdmundsEtAl2024]. For octocorals, we describe results from a 10-year study at three sites on the south shore of St. John from 2014 to 2024.
 
 ### The Territorial Coral Reef Monitoring Program (TCRMP)
 
-The Territorial Coral Reef Monitoring Program (TCRMP) was established in 2001 [@SmithEtAl2016]. Sites were selected to represent a range of reef types and depths across the US Virgin Islands. This analysis focuses on 20 shallow (0-20m) sites. At each site, benthic cover surveys are conducted annually along six 10 m long permanent transects marked with steel or brass rods. Video are recorded along transects with a high definition digital video recorder (most recently a Sony a6500 with Sola Video 3800 lights) located approximately 40 cm above the reef contour. After taping, non-overlapping images from each transect are captured and superimposed with randomly placed dots (380 points/transect). Living and non-living substrate are identified and used to calculate percent cover. Coral and some algae are identified to genera or species when possible, and sponges and gorgonians are identified by morphology. The video and images are permanently stored as a historical record of reef condition and are available for more detailed analyses [@KrampitzEtAl2022].
+TCRMP was established in 2001 [@SmithEtAl2016]. Sites were selected to represent a range of reef types and depths across the US Virgin Islands. This analysis focuses on 20 shallow (4 to 20 m) sites. At each site, benthic cover surveys are conducted annually along six 10 m long permanent transects marked with steel or brass rods. Video is recorded along transects with a high definition digital video recorder (most recently a Sony a6500 with Sola Video 3800 lights) located approximately 40 cm above the reef contour. Non-overlapping images from the video recording of each transect are captured and superimposed with randomly placed dots (380 points per transect). Living and non-living substrate are identified and used to calculate percent cover. Coral and some algae are identified to genera or species when possible, and sponges and gorgonians are identified by morphology. The video and images are permanently stored as a historical record of reef condition and are available for more detailed analyses [@KrampitzEtAl2022].
 
-### The Virgin Islands National Park (VINPS)
+### The Virgin Islands National Park Service (VINPS)
 
-The Virgin Islands National Park Service (VINPS) monitoring program data used here [@MillerEtAl2017; @RogersEtAl2009] focuses on 7 reefs (see @fig-map) around St. John and within Virgin Islands National Park, and within Buck Island Reef National Monument on St. Croix at 4 to 20 meters depth. Sites were chosen for their historical high coral cover, physical complexity, species diversity and high-relief, rugose habitat (linear reef) and well defined boundaries. The sampling employs 20 permanent marked and randomly selected 10 m transects that are recorded with a digital video camera (Panasonic DMC-GH4 fitted with two Light & Motion Sola Video 3800, and a 14 - 42 mm F/3.5-5.6 Olympus M.Zuiko lens) [@MillerEtAl2017]. The transects are marked by copper-clad start and end pins. The videos are analysed as sequential still "frames" and 10 dots are randomly placed upon each image and the substratum on which they occur is categorized as coral (by species), algae (macroalgae, turf, or crustose coralline), octocorals (sea fans, etc.), sponges, and bare substratum. The sites are typically surveyed annually in February to April in St. Croix and September to October in St. John.
+The VINPS South Florida/Caribbean Network monitoring program data used here [@MillerEtAl2017; @RogersEtAl2009] focus on 7 reefs (@fig-map) around St. John, within and near Virgin Islands National Park, and within Buck Island Reef National Monument on St. Croix, at 4 to 20 m depth. Sites were chosen for their historical high coral cover, physical complexity, species diversity, high-relief, rugose habitat (linear reef), and well defined boundaries. The sampling employs 20 permanently marked and randomly selected 10 m transects that are recorded with a digital video camera (Panasonic DMC-GH4 fitted with two Light & Motion Sola Video 3800 lights and a 14 to 42 mm F/3.5 to 5.6 Olympus M.Zuiko lens) [@MillerEtAl2017]. The transects are marked by copper-clad start and end pins. The videos are analyzed as sequential still frames. On each image, 10 dots are placed at random, and the substratum under each dot is categorized as coral (by species), algae (macroalgae, turf, or crustose coralline), octocorals (sea fans, etc.), sponges, or bare substratum. The sites are typically surveyed annually, in February to April in St. Croix and September to October in St. John.
 
-### The California State University Northridge (CSUN)
+### California State University Northridge (CSUN)
 
-The California State University Northridge (CSUN) program data [@EdmundsEtAl2024] come from an analysis of 8 sites that were established in 1992 on hard substrata at 7-9 m depth on the fringing reefs between White Point and Cabritte Horn. Sites were permanently marked with stainless steel poles, and each consisted of a single 20 m transect from 1992 to 2000, and thereafter were increased to 40 m. Transects were oriented along the isobath, and annually were sampled (mostly in July) using photoquadrats (0.5 $\times$ 0.5 m) placed at random positions every year. There were 18 photoquadrats/site from 1992 to 2000, and 40 photoquadrats/site thereafter. From 1992-2001 photoquadrats were recorded on color slide film in a Nikonos V camera, and thereafter were recorded digitally with cameras increasing from 3.3 megapixels (Nikon Coolpix 990) to 45.7 megapixels (Nikon D850). Cameras were fitted to a rigid framer that held them perpendicular to the reef, and images were illuminated with two strobes (Nikonos SB105). Color slides were digitized and all images were analyzed for benthic space holders using CPCe or CoralNET software. Images were overlaid with a grid of 200 randomly-located dots that were manually annotated by functional group and to the lowest taxonomic level possible for scleractinians. For this analysis, 8 sites were utilized and results are reported for scleractinians with genus resolution because of limited resolution on some of the images and the low coral cover encountered.
+The CSUN program data [@EdmundsEtAl2024] come from an analysis of 8 sites that were established by 1992 on hard substrata at 7 to 14 m depth on the fringing reefs between White Point and Cabritte Horn, St. John. Sites were permanently marked with stainless steel poles. Each site consisted of a single 20 m transect from 1992 to 2000, and transects were increased to 40 m thereafter. Transects were oriented along the isobath and were sampled annually (mostly in July) using photoquadrats (0.5 × 0.5 m) placed at random positions every year. There were 18 photoquadrats per site from 1992 to 1999, and 40 photoquadrats per site thereafter. From 1992 to 2000, photoquadrats were recorded on color slide film in a Nikonos V camera. Thereafter they were recorded digitally with cameras increasing from 3.3 megapixels (Nikon Coolpix 990) to 45.7 megapixels (Nikon D850). Cameras were fitted to a rigid framer that held them perpendicular to the reef, and images were illuminated with two strobes (Nikonos SB105). Color slides were digitized, and all images were analyzed for benthic cover using Coral Point Count with Excel extensions (CPCe) [@KohlerGill2006] or CoralNet [@BeijbomEtAl2015] software. Images were overlaid with a grid of 200 randomly located dots that were manually annotated by functional group and to the lowest taxonomic level possible for scleractinians. Results are reported for scleractinians with genus resolution because of limited resolution on some of the images and the low coral cover encountered.
 
 ### Octocorals
 
-As a comparison to the scleractinian coral data, another dataset of octocoral surveys was subjected to identical analyses. Octocoral data come from three sites (Grootpan Bay, Europa Bay, and Tektite) at 7–9 m depth on the southern shore of St. John, from 2014 (described in [@tsounis2018] and [@LaskerCite]). Briefly, octocorals are counted by species in 1 m$^2$ quadrats, randomly placed on each of 6 parallel, 10 m long transects, with surveys completed in July and August of each year. Censuses were not conducted in 2021 and 2023 due to logistical constraints, but event sampling was conducted in November 2017, shortly after Hurricanes Irma and Maria struck St. John. The number of quadrats sampled differed among transects based on the abundance of octocorals at each site, with sites having the fewest octocoral colonies sampled most intensively. The number of quadrats increased at all sites over the 10-year period to enhance resolution of the study. Quadrats were positioned randomly with respect to position along, and side of, the transect. Colonies were identified to species, or to a species group of 2 or 3 congeners.
+As a comparison to the scleractinian coral data, we analyzed another dataset of octocoral surveys. Octocoral data come from three sites (Grootpan Bay, Europa Bay, and Booby Rock) at 7 to 9 m depth on the southern shore of St. John, from 2014 [@tsounis2018; @LaskerCite]. Octocorals are counted by species in 1 m^2^ quadrats, randomly placed on each of 6 parallel, 10 m long transects, with surveys completed in July and August of each year. Censuses were not conducted in 2020 and 2023 due to logistical constraints, but event sampling was conducted in November 2017, shortly after Hurricanes Irma and Maria struck St. John. The number of quadrats sampled differed among transects based on the abundance of octocorals at each site, with sites having the fewest octocoral colonies sampled most intensively. The number of quadrats increased at all sites over the 10-year period to enhance resolution of the study. Quadrats were positioned randomly with respect to position along, and side of, the transect. Colonies were identified to species, or to a species group of 2 or 3 congeners.
+
+We analyzed octocoral colony density with a linear model of log~10~-transformed density for each group (common and rare, brooders and broadcasters). We assigned a reproductive mode only to taxa in which spawning or brooding was observed. We left the 20 taxa without such observations, or without a species-level identification, out of the model, and we set the 90% cutoff from the baseline density of all 39 taxa. The [octocoral page](aspublished/05_octocoral.qmd) lists every taxon.
 
 ```{r tbl-si-sites}
 #| echo: false
-#| tbl-cap: "Site characteristics for the three long term monitoring programs. This table consolidates survey site information for the TCRMP, VINPS, and CSUN programs."
-if (have_asp) {
-  site_master <- read.csv("../data/site/00_RRS_siteMaster_allSites_data.csv")
-  site_rows <- do.call(rbind, lapply(c("TCRMP", "VINPS", "CSUN"), function(p) {
-    sites <- sort(unique(asp[[p]]$analysis_data$site))
-    sm <- site_master[site_master$site %in% sites, ]
-    data.frame(Program = p, Site = sm$site, Island = sm$island,
-               `Depth (m)` = round(sm$depth, 1), `Year added` = sm$yearadded,
-               check.names = FALSE)
-  }))
-  kbl(site_rows, align = c("l", "l", "l", "r", "r"),
-      caption = NULL) |>
-    kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) |>
-    collapse_rows(columns = 1, valign = "top")
-}
+#| tbl-cap: "Site characteristics for the three long-term coral monitoring programs and the octocoral surveys (table S1). Island gives the island where the site is located (STJ: St. John; STT: St. Thomas; STX: St. Croix). Year Added is the calendar year the site was first monitored. Latitude and longitude are in decimal degrees (WGS84). Dist. Shore is the approximate distance from the nearest shoreline. The CSUN site Neptunes Table appears as West Tektite in the CSUN cover data."
+read_table("table_S1_sites.csv") |> kbl(align = c("l", "l", "l", rep("r", 5))) |> style()
+```
+
+```{r tbl-design}
+#| echo: false
+#| tbl-cap: "Survey design of the three coral monitoring programs and the octocoral surveys (table S2). Values refer to one site in one year. The minimum reliably detectable cover comes from the limit of detection analysis below."
+read_table("table_S2_survey_design.csv") |> kbl(align = "l") |> style() |> column_spec(1, bold = TRUE)
 ```
 
 ## Reproductive mode and rarity
 
-The following was repeated independently for each program. First, the highest taxonomic resolution of benthic cover data were aggregated for each site and year. For each taxon, we retained site-taxon combinations where the taxon was observed at least once during the study period, assuming that if a taxon was never observed at a site, that site lay outside the taxon's range. The first five years of the data were aggregated (2001-2005 for TCRMP and VINPS; 1992-1996 for CSUN) and taxa were sorted and categorized as common (representing the top 90% of cumulative cover) or rare (representing the bottom 10% of cumulative cover). Taxa not recorded during the baseline period were excluded from subsequent trend analyses, so that modeled slopes reflect only species present at the outset of each monitoring program (each program's excluded taxa are listed on its analysis page). A sliding window sensitivity analysis, in which the cumulative cover threshold was systematically varied across the species rank distribution, identified the 90% cumulative cover threshold as the strictest definition of rarity (i.e., the smallest rare group) at which temporal slope estimates remained insensitive to the reclassification of individual species between groups. Taxa were also categorized as broadcast spawners or brooding spawners (@tbl-species-traits). For genera-level data in CSUN, the genus was assigned the reproductive mode that is most common in the genus, or most common in the subspecies found in the region.
+We aggregated the benthic cover measurements of each program over all sites at 0 to 20 m depth that were established before 2006: 20 TCRMP sites, 7 VINPS sites, and 8 CSUN sites. We excluded hydrozoan fire corals (*Millepora* spp.) because our analyses focus on scleractinian reef-building corals. We also removed unresolved entries and genus-level pooled categories when species-level congeners were recorded separately in the same program.
 
-The 'baseline abundance' for coral taxa in each project was defined as the mean percentage cover across the first five years of sampling (starting 1992 for CSUN and 2001 for TCRMP and VINPS), and it was evaluated after the onset of regional coral mortality that commenced in the 1980s [@JacksonEtAl2014; @Rogers1985; @GardnerEtAl2003]. The determinations of rare and common are therefore not relative to a 'natural' reef [*sensu* @Jackson2001], but our baseline abundance ranks are similar to those prepared for Caribbean reefs in the 1950s and 1960s [@GoreauandWells1967] as well as the fossil record for at least 95,000 years [@Pandolfi2006]. *Orbicella* spp., for example, has remained one of the most abundant broadcasting corals in the present projects and has been recorded as a dominant reef-builder throughout the region in the fossil record from the Pleistocene [@Mesolella1967]. Populations of *O. annularis* and *O. faveolata* increased in abundance and spatial extent around 2–1 million years ago (MYA) following the Pliocene-Pleistocene extinction of the sister species *O. nancyi* [@PradaEtAl2016].
+We repeated the following steps for each program. For each taxon, we retained site-taxon combinations where the taxon was observed at least once during the study period, assuming that if a taxon was never observed at a site, that site lay outside the range of the taxon. We aggregated the first five years of the data (2001 to 2005 for TCRMP and VINPS; 1992 to 1996 for CSUN) and categorized taxa as common (the top 90% of cumulative cover) or rare (the bottom 10%). Rarity was assigned within each program, so the category of a taxon can differ among programs (@tbl-species-traits). We excluded taxa not recorded during the baseline period from the trend analyses, so that modeled slopes reflect only taxa present at the outset of each monitoring program. Each program page lists its excluded taxa. A sliding window sensitivity analysis identified the 90% threshold as the strictest definition of rarity (the smallest rare group) at which temporal slope estimates remained insensitive to the reclassification of individual species between groups. Taxa were also categorized as broadcast spawners or brooders. For genera in CSUN, we assigned the reproductive mode that is most common in the genus, or most common in the species found in the region. Among the genera analyzed, only *Siderastrea* includes species of both modes.
 
-Abundance was measured as percentage cover, a standard metric for colonial organisms [@GardnerEtAl2003; @MillerEtAl2016], and we applied a $\log_{10}$ transformation to produce slope estimates representing annual proportional rates of change [@KerkhoffEnquist2009; @VanKlinkEtAl2024].
+The baseline abundance of each taxon is its mean percentage cover across the first five years of sampling. We evaluated it after the onset of the regional coral mortality that commenced in the 1980s [@JacksonEtAl2014; @Rogers1985; @GardnerEtAl2003]. The determinations of rare and common are therefore not relative to a natural reef [*sensu* @Jackson2001], but our baseline abundance ranks are similar to those prepared for Caribbean reefs in the 1950s and 1960s [@GoreauandWells1967] as well as the fossil record for at least 95,000 years [@Pandolfi2006]. *Orbicella* spp., for example, has remained one of the most abundant broadcasting corals in the present projects and has been recorded as a dominant reef-builder throughout the region in the fossil record from the Pleistocene [@Mesolella1967]. Populations of *O. annularis* and *O. faveolata* increased in abundance and spatial extent around 2 to 1 million years ago following the Pliocene-Pleistocene extinction of the sister species *O. nancyi* [@PradaEtAl2016].
 
 ```{r tbl-species-traits}
 #| echo: false
-#| tbl-cap: "Taxonomic classification of corals analyzed from three monitoring programs. Shown are all observed  coral taxa (species or genera) observed in any monitoring program, indicating their reproductive mode (brooder or broadcaster) and commonness status (common or rare) within each program. For TCRMP and VINPS (species-level analyses), a '-' indicates the species was not observed/recorded in that program. For CSUN (genus-level analyses), a '-' indicates the genus was not observed/recorded. Blank cells indicate that the taxon was not part of that program's taxonomic resolution. The reproductive mode of genus- and species- level taxa represent the classification used for CSUN or TCRMP/VINPS, respectively."
-if (have_asp) {
-  traits <- do.call(rbind, lapply(c("TCRMP", "VINPS", "CSUN"), function(p) {
-    b <- asp[[p]]$baseline
-    tcol <- taxcol[[p]]
-    data.frame(Taxon = b[[tcol]], Genus = sub(" .*$", "", b[[tcol]]),
-               Mode = as.character(b$Reproductive_mode), commonness = as.character(b$commonness),
-               Program = p, stringsAsFactors = FALSE)
-  }))
-  mode_by_taxon <- traits |> group_by(Taxon) |> summarise(Mode = dplyr::first(Mode), Genus = dplyr::first(Genus), .groups = "drop")
-  wide <- traits |>
-    select(Taxon, Program, commonness) |>
-    pivot_wider(names_from = Program, values_from = commonness, values_fill = "-") |>
-    left_join(mode_by_taxon, by = "Taxon") |>
-    arrange(Genus, Taxon) |>
-    transmute(Taxon, `Repro. mode` = Mode, TCRMP, VINPS, CSUN)
-  kbl(wide, align = c("l", "l", "c", "c", "c")) |>
-    kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) |>
-    column_spec(1, italic = TRUE)
-}
+#| tbl-cap: "Taxonomic classification of corals analyzed from three monitoring programs (table S3). Shown are all coral taxa (species or genera) observed in any monitoring program, with their reproductive mode and rarity status within each program. A dash (-) indicates that the taxon was not recorded in that program, or was recorded only after the baseline period. Blank cells indicate that the taxon was not part of the taxonomic resolution of that program."
+read_table("table_S3_taxa.csv") |> kbl(align = "l") |> style() |> column_spec(1:2, italic = TRUE)
 ```
+
+## Statistical models
+
+Each program estimates cover from points overlaid on images. We converted each site-level cover to a number of survey points, *k* = round(cover/100 × *N*), where *N* is the number of points in the protocol of the program for one site in one year: 2,280 at TCRMP, 6,000 at VINPS, and 3,600 at CSUN through 2000 and 8,000 from 2001. We summed these counts over the taxa of each of four groups (common broadcasters, common brooders, rare broadcasters, rare brooders) for each site and year. We modeled counts on the log-odds scale because events such as bleaching result in proportional losses of cover [@KerkhoffEnquist2009; @VanKlinkEtAl2024].
+
+**Group model.** We modeled the group counts of each program with a beta-binomial generalized linear mixed model, fit by maximum likelihood with the R package glmmTMB [@BrooksEtAl2017]. For group *g* at site *s* in year *t*:
+
+$$k_{gst} \sim \mathrm{BetaBinomial}(N_{st}, \mu_{gst}, \varphi)$$
+
+$$\mathrm{logit}(\mu_{gst}) = \beta_0 + \beta_1 T + \beta_2 R + \beta_3 M + \beta_4 TR + \beta_5 TM + \beta_6 RM + \beta_7 TRM + a_s + c_t + u_{gst}$$
+
+$$a_s \sim N(0, \sigma^2_{site}), \quad c_t \sim N(0, \sigma^2_{year}), \quad u_{gst} = \rho\, u_{gs(t-1)} + \varepsilon_{gst}, \quad \varepsilon_{gst} \sim N(0, \sigma^2_u(1-\rho^2))$$
+
+*T* is years since the first survey, *R* is 1 for rare groups and 0 for common groups, and *M* is 1 for brooders and 0 for broadcasters. Common broadcasters are the reference group, and $\beta_1$ is their annual change. The site intercept accounts for repeated surveys of each site. The year effect takes up years in which all groups rose or fell together. The series effect correlates successive years within each site-by-group series. We report coefficients in log~10~ odds of cover, with P values from Wald z tests.
+
+**Taxon model.** The group model follows the total cover of each group, so each taxon counts in proportion to its cover. The taxon model follows each taxon at each site with the same family and the same eight fixed terms, and adds a random intercept and a random year slope for each taxon. It weights each taxon equally, so it estimates the trend of the typical taxon in each group.
+
+**Projection.** We summed the predicted cover of a site with average site and year effects over the two brooder groups and over the two broadcaster groups, and extended it at current rates from the last survey year. The parity year is the time at which predicted brooder cover first equals or exceeds broadcaster cover. Its 95% interval comes from 4,000 draws of the fixed effects.
+
+**Checks.** We checked each group model with simulated quantile residuals from the R package DHARMa [@Hartig2022]. We refit the group model with other time terms, taxonomic resolutions, sets of species, survey periods, and rarity cuts (table S15, on each program page and on the [Conclusions](06_interactive.qmd) page). For comparison, each program page also gives a linear model of log~10~ group-mean cover with heteroscedasticity-consistent standard errors [@Zeileis2004]. We tested trends in richness and diversity with linear mixed models from the R package lme4 [@BatesEtAl2015].
+
+**Occupancy and local cover.** Annual occupancy is the proportion of established sites at which a taxon was present. A site enters the denominator from the year it was established, and a site-year with no survey record counts as an absence. Local cover is the mean percent cover of a taxon at the sites where it was present. We compared the baseline period with the last three years of each program.
+
+**Limit of detection.** For *n* independent points, the probability that at least one point falls on an organism with proportional cover *p* is 1 − (1 − *p*)^*n*^. We defined the minimum reliably detectable cover as the smallest *p* that gives a detection probability of at least 95%, which is 1 − 0.05^1/*n*^. The values are `r lod <- function(n) sprintf("%.3f%%", 100 * (1 - 0.05^(1 / n))); lod(2280)` for TCRMP (2,280 points), `r lod(6000)` for VINPS (6,000 points), and `r lod(8000)` for CSUN from 2001 (8,000 points; `r lod(3600)` for 3,600 points in earlier years). We retained observations below these limits in all analyses.
 
 ## References
 

@@ -9,13 +9,15 @@ subtitle: "Territorial Coral Reef Monitoring Program, species level, 2001 to 202
 <a href="../updated/02_tcrmp.html" style="padding:5px 16px;color:#0b2444;text-decoration:none">Updated since publication &#8594;</a>
 </p>
 
-> Olinger LK, Edmunds PJ, Levitan D, Smith TB, Lasker H, Feeley M, Mahoney L, Dahl A. Reproductive mode, but not rarity, influences population trajectories in corals. In Review 2026.
+> Olinger LK, Dahl AD, Feeley MW, Lasker HR, Levitan DR, Mahoney L, Smith TB, Edmunds PJ. Reproductive mode, but not rarity, influences population trajectories in Caribbean corals. In Review 2026.
 
 The coral-cover data for this analysis comes from the Reef Code benthic cover section: [coral species cover download]({{< var data-source-species >}}).
 
 ## Summary
 
-The Territorial Coral Reef Monitoring Program records coral cover at the species level across 20 shallow reef sites. Broadcast-spawning corals decline steeply, brooding corals decline slowly, and rare and common taxa decline at the same proportional rate. This page renders the published analysis over its paper range, 2001 through 2023. The full analysis runs below, from the coral-cover file to the figure (@fig-tcrmp) and the statistics table (@tbl-tcrmp-coef). Every step is folded. Open any block to read the code and the plain-language notes.
+The Territorial Coral Reef Monitoring Program recorded coral cover at the species level at 20 shallow reef sites from 2001 to 2023. Cover of common broadcasters declined by 5.0% per year and cover of rare broadcasters by 6.9% per year. Cover of common brooders changed by −1.8% per year and cover of rare brooders by +0.5% per year, and neither slope differed from zero. The Year × Reproductive mode coefficient was significant (P = 0.021), and the Year × Rarity coefficient was not (P = 0.198).
+
+This page runs the analysis of the paper over its years, 2001 to 2023. The full analysis runs below, from the coral-cover file to the figure (@fig-program) and the coefficient table (@tbl-program-coef). The code of every step is folded. Open any block to read it.
 
 ```{r params-tcrmp}
 #| code-summary: "Set the publication parameters for this version"

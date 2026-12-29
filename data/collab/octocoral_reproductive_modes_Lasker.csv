@@ -1,0 +1,40 @@
+genus,species,species_code,reproductive_mode
+Antillogorgia,A. acerosa,ac,Broadcast
+Antillogorgia,A. americana,aa,Broadcast
+Antillogorgia,A. rigida,ar,Broadcast
+Briareum,B. asbestinum (encrusting),bae,Brood
+Briareum,B. asbestinum (upright),bau,Brood
+Eunicea,E. asperula,ea,Unknown
+Eunicea,E. calyculata (including f. coronata),ec,Broadcast
+Eunicea,E. clavigera,ecl,Unknown
+Eunicea,E. flexuosa,efl,Broadcast
+Eunicea,E. fusca,efu,Unknown
+Eunicea,E. laciniata,elc,Unknown
+Eunicea,E. mammosa group,ems,Broadcast
+Eunicea,E. palmeri,epa,Unknown
+Eunicea,E. pinta,epi,Unknown
+Eunicea,E. sp.,esp,Unknown
+Eunicea,E. tayrona,eta,Unknown
+Eunicea,E. tourneforti,eto,Broadcast
+Eunicea,E. tourneforti f. atra,etoa,Broadcast
+Gorgonia,G. mariae/ventalina,gvm,Broadcast
+Muricea,M. elongata,me,Unknown
+Muricea,M. laxa,ml,Unknown
+Muricea,M. muricata/atlantica,mma,Unknown
+Muricea,M. sp.,msp,Unknown
+Muriceopsis,M. flavida,mf,Brood
+Plexaura,P. homomalla,ph,Broadcast
+Plexaura,P. kükenthali,phk,Brood
+Plexaura,P. kuna,pk,Broadcast
+Plexaura,P. sp.,plxsp,Unknown
+Plexaurella,P. dichotoma,pd,Unknown
+Plexaurella,P. grisea,pg,Unknown
+Plexaurella,P. nutans,pnu,Broadcast
+Plexaurella,P. sp.,pllsp,Unknown
+Pseudoplexaura,P. crucis,pc,Unknown
+Pseudoplexaura,P. porosa,pp,Broadcast
+Pseudoplexaura,P. sp.,pssp,Unknown
+Pseudoplexaura,P. wagenaari/flagellosa,pfpw,Broadcast
+Pterogorgia,P. citrina,pci,Unknown
+Pterogorgia,P. guadalupensis,pgu,Brood
+Pterogorgia,P. sp.,ptsp,Unknown

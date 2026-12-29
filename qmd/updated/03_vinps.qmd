@@ -11,17 +11,13 @@ subtitle: "Virgin Islands National Park Service, species level, 2001 to present"
 
 > Olinger LK, Dahl AD, Feeley MW, Lasker HR, Levitan DR, Mahoney L, Smith TB, Edmunds PJ. Reproductive mode, but not rarity, influences population trajectories in Caribbean corals. In Review 2026.
 
-This page reruns the published VINPS analysis on the full monitoring record rather than
-stopping at the published window. The method, the code, and the site and taxon scoping are
-identical to the published page; only the year range differs. As new monitoring years are
-added to the bundled cover file, this page picks them up automatically and shows how the
-trajectories continue.
+This page reruns the VINPS analysis on the full monitoring record. The method, the code, and the rules for sites and taxa are the same as on the as-published page, and only the range of years differs. When we add monitoring years to the bundled file and render the site again, the new years enter this page.
 
 The coral-cover data for this analysis comes from the Reef Code benthic cover section: [coral species cover download]({{< var data-source-species >}}).
 
 ## Summary
 
-The Virgin Islands National Park Service program records coral cover at the species level across 7 sites around St. John and Buck Island. The published analysis covered 2001 through 2023. This page runs the same analysis over the full bundled record, from 2001 through the most recent year available. The full analysis runs below, from the coral-cover file to the figure (@fig-vinps) and the statistics table (@tbl-vinps-coef). Every step is folded. Open any block to read the code and the plain-language notes.
+The Virgin Islands National Park Service program records coral cover at the species level at 7 shallow reef sites. The paper covers 2001 to 2023. This page runs the same analysis over every year in the bundled file, so its numbers can differ from those in the paper. The full analysis runs below, from the coral-cover file to the figure (@fig-program) and the coefficient table (@tbl-program-coef). The code of every step is folded. Open any block to read it.
 
 ```{r params-vinps}
 #| code-summary: "Set the parameters for this version: open the range to the full bundled record"

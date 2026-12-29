@@ -9,13 +9,15 @@ subtitle: "Lasker octocoral program, colony density, 2014 to 2024"
 <a href="../updated/05_octocoral.html" style="padding:5px 16px;color:#0b2444;text-decoration:none">Updated since publication &#8594;</a>
 </p>
 
-> Olinger LK, Edmunds PJ, Levitan D, Smith TB, Lasker H, Feeley M, Mahoney L, Dahl A. Reproductive mode, but not rarity, influences population trajectories in corals. In Review 2026.
+> Olinger LK, Dahl AD, Feeley MW, Lasker HR, Levitan DR, Mahoney L, Smith TB, Edmunds PJ. Reproductive mode, but not rarity, influences population trajectories in Caribbean corals. In Review 2026.
 
 This analysis uses colony density from the Lasker octocoral survey program, a standalone collaborator dataset bundled with this site, not the Reef Code benthic cover section.
 
 ## Summary
 
-The Lasker octocoral program counts octocoral colonies in fixed quadrats at 3 sites off St. John. Octocorals are the soft corals and sea fans. This dataset is the supplementary comparison in the manuscript: it measures colony density rather than percent cover, and it tests whether the reproductive-mode pattern seen in stony corals extends to another cnidarian group on the same reefs. This page renders the published analysis over its paper range, 2014 through 2024. The full analysis runs below, from the colony survey file to the figure (@fig-octo) and the statistics table (@tbl-octo-coef). Every step is folded. Open any block to read the code and the plain-language notes.
+The Lasker octocoral program counted octocoral colonies in quadrats at 3 sites on the southern shore of St. John from 2014 to 2024. Octocorals are the soft corals and sea fans. This analysis repeats the comparison of rarity and reproductive mode with colony density in place of percent cover. Neither the Year × Reproductive mode coefficient (P = 0.520) nor the Year × Rarity coefficient (P = 0.110) was significant.
+
+This page runs the analysis of the paper over its years, 2014 to 2024. The full analysis runs below, from the colony survey file to the figure (@fig-octo) and the coefficient table (@tbl-octo-coef). The code of every step is folded. Open any block to read it.
 
 ```{r params-octo}
 #| code-summary: "Set the publication parameters for this version"

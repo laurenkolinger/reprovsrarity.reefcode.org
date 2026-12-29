@@ -1,26 +1,17 @@
 
 ```{r stream-setup-vinps}
-#| code-summary: "Setup: packages, color palette"
+#| code-summary: "Setup: packages, model functions, color palette"
 suppressWarnings(suppressPackageStartupMessages({
   library(tidyverse)
-  library(sandwich)
-  library(lmtest)
-  library(broom)
   library(patchwork)
   library(kableExtra)
 }))
-
-palette_grp <- c(
-  "Common.Broadcaster" = "#0072B2", "Rare.Broadcaster" = "#56B4E9",
-  "Common.Brooder"     = "#D55E00", "Rare.Brooder"     = "#E69F00"
-)
-label_grp <- c(
-  "Common.Broadcaster" = "Common broadcaster", "Rare.Broadcaster" = "Rare broadcaster",
-  "Common.Brooder"     = "Common brooder",     "Rare.Brooder"     = "Rare brooder"
-)
+# Models, number formats, figures, and the color of each group (shared by every page)
+source("../../_includes/_group_model.R")
+source("../../_includes/_analysis_helpers.R")
 ```
 
-## Step 1 — Read the coral cover data
+## Step 1. Read the coral cover data
 
 The analysis begins from the species-level coral-cover file and the site master table. The cover file holds one row per transect observation: a site, a year, a survey period, a coral species, and its percent cover. The site master holds each site's program, depth, and the year monitoring began. The cover file is matched by pattern in `data/cover/`, so this step reads whichever species-level file is bundled, and the analysis grows as that file grows.
 
@@ -34,7 +25,7 @@ sitedat <- read.csv("../../data/site/00_RRS_siteMaster_allSites_data.csv")
 c(cover_file = basename(cover_file), cover_rows = nrow(benthiccover), sites_listed = nrow(sitedat))
 ```
 
-## Step 2 — Set the scope (publication range, sites, years, taxa)
+## Step 2. Set the scope (publication range, sites, years, taxa)
 
 The first move is the explicit publication-range clip: every downstream step runs only on years inside `pub_range`. At the published range this clip is harmless, since the bundled file does not extend beyond it; as the cover file grows in later monitoring years, the same clip is what keeps this page reproducing the published analysis exactly. After the clip, the analysis holds the rest of the sampling design constant so that trends reflect coral change rather than changes in which reefs or taxa were surveyed: the VINPS sites established before 2006, and the coral species identified to species. It drops the fire corals (Millepora), the generic catch-all entries, the Orbicella complex placeholder, and any taxon left at the genus level. The shallow-site rule is applied where the cover joins the site depths, the same order as the original analysis.
 
@@ -52,9 +43,9 @@ sitedat <- sitedat |>
 benthiccover <- benthiccover |>
   filter(program == "VINPS")
 
-# Taxa: fix one spelling, drop non-species and non-coral entries, keep shallow scoped sites.
+# Taxa: correct spellings, drop non-species and non-coral entries, keep shallow scoped sites.
 benthiccover <- benthiccover |>
-  mutate(coralSpecies = ifelse(coralSpecies == "Orbicella franksii", "Orbicella franksi", coralSpecies)) |>
+  mutate(coralSpecies = fix_taxon_names(coralSpecies)) |>
   filter(
     !coralSpecies %in% c("Millepora alcicornis", "Millepora complanata", "Millepora squarrosa",
                          "Coral spp.", "Branching Porites spp.", "Juvenile coral spp.", "Orbicella species complex"),
@@ -69,7 +60,7 @@ c(cover_rows = nrow(benthiccover), sites_kept = n_distinct(benthiccover$site),
 
 **Validation note:** the scoped dataset spans `r min(benthiccover$year)` through `r max(benthiccover$year)`, holds `r scales::comma(nrow(benthiccover))` transect records across `r n_distinct(benthiccover$site)` VINPS sites and `r n_distinct(benthiccover$coralSpecies)` coral species.
 
-## Step 3 — Bin years and set the baseline period
+## Step 3. Bin years and set the baseline period
 
 The analysis compares a baseline period to the full record. It bins the survey years into five-year groups and treats the first group as the baseline. Binning smooths the year-to-year noise in the baseline abundance ranking without changing the annual data used later in the model. The helper below builds the five-year groups from the data range and labels each year with its group.
 
@@ -102,6 +93,8 @@ species_yeargroup_observed <- benthiccover |>
 spp_in_baseline <- species_yeargroup_observed |>
   filter(year_group == earliest_year_group) |>
   pull(coralSpecies) |> unique()
+# Copy of every scoped taxon, kept for the richness trends (Step 14).
+scoped <- benthiccover |> select(coralSpecies, year, site, perccover)
 benthiccover <- benthiccover |> filter(coralSpecies %in% spp_in_baseline)
 
 in_range <- benthiccover |>
@@ -117,7 +110,7 @@ benthiccover <- benthiccover |>
 c(rows = nrow(benthiccover), species = n_distinct(benthiccover$coralSpecies))
 ```
 
-## Step 4 — Rank baseline abundance
+## Step 4. Rank baseline abundance
 
 Each species receives its mean percent cover during the baseline period. Ranking the species by that mean sets the order used in the figure and sets up the commonness split. The cumulative proportion of cover, summed down the ranked list, measures how much of the reef's baseline cover the top species account for.
 
@@ -135,9 +128,9 @@ baseline <- benthiccover |>
 # head(baseline, 6)
 ```
 
-## Step 5 — Classify common and rare (90/10)
+## Step 5. Classify common and rare (90/10)
 
-The commonness split follows one rule: the species that together hold the top 90 percent of baseline cumulative cover are common, and the rest are rare. The manuscript identified 0.90 through a sliding-window analysis as the strictest rarity definition that leaves the temporal slopes stable.
+The commonness split follows one rule: the species that together hold the top 90 percent of baseline cumulative cover are common, and the rest are rare. The paper set the 90% threshold through a sliding-window analysis as the strictest rarity definition that leaves the temporal slopes stable.
 
 ```{r step5-classify-vinps}
 #| code-summary: "Step 5 code: split common from rare at 0.90 cumulative cover"
@@ -146,19 +139,20 @@ baseline <- baseline |>
 table(baseline$commonness)
 ```
 
-## Step 6 — Assign reproductive mode
+## Step 6. Assign reproductive mode
 
 Each species carries a reproductive mode, brooder or broadcaster. The assignment reads a compiled trait table, drops unknown entries, and joins the mode onto the baseline species. A second trait table fills any species the first leaves unassigned. Species that still lack a mode after both sources leave the analysis, because the model compares brooders to broadcasters and cannot place an unassigned species.
 
 ```{r step6-repro-vinps}
 #| code-summary: "Step 6 code: join reproductive mode from two trait tables"
 repro1 <- read.csv("../../data/collab/reproMode_coralSpecies_Mahoney_20250108.csv") |>
-  rename(coralSpecies = Species) |>
+  transmute(coralSpecies = fix_taxon_names(Species), Reproductive_mode) |>
   filter(Reproductive_mode %in% c("Brooder", "Broadcaster")) |>
-  distinct(coralSpecies, Reproductive_mode)
+  distinct()
 repro2 <- read.csv("../../data/collab/reproMode_coralSpecies_Olinger_20250108.csv") |>
+  transmute(coralSpecies = fix_taxon_names(coralSpecies), Reproductive_mode) |>
   filter(Reproductive_mode %in% c("Brooder", "Broadcaster")) |>
-  distinct(coralSpecies, Reproductive_mode)
+  distinct()
 
 baseline <- baseline |>
   left_join(repro1, by = "coralSpecies") |>
@@ -169,210 +163,14 @@ baseline <- baseline |>
 # with(baseline, table(Commonness = commonness, `Reproductive mode` = Reproductive_mode))
 ```
 
-## Step 7 — Build the analysis dataset
+The remaining steps are the same for every coral program, so this step gives the taxon column one name.
 
-The model works on group means rather than individual species, so that a single abundant species cannot dominate the trend. This step joins the commonness and reproductive-mode labels onto the full cover series, averages cover within each group at each site and year, adds a year index that starts at zero, and takes the log10 of cover. Log10 cover is the response, because coral loss acts proportionally, and a proportional change is a straight line on the log scale.
-
-```{r step7-dataset-vinps}
-#| code-summary: "Step 7 code: aggregate to group-site-year means"
-analysis_data <- benthiccover |>
-  inner_join(baseline |> select(coralSpecies, commonness, Reproductive_mode), by = "coralSpecies") |>
-  group_by(category = commonness, Reproductive_mode, year, site) |>
-  summarise(perccover = mean(perccover, na.rm = TRUE), .groups = "drop") |>
-  mutate(yearind = year - min(year), perccoverLog = log10(perccover)) |>
-  filter(perccover > 0) |>
-  mutate(category = factor(category, levels = c("Common", "Rare")),
-         Reproductive_mode = factor(Reproductive_mode, levels = c("Broadcaster", "Brooder")))
-c(model_rows = nrow(analysis_data), groups = nlevels(interaction(analysis_data$category, analysis_data$Reproductive_mode)))
+```{r step6-common-names-vinps}
+#| code-summary: "Step 6 code: one column name for the taxa"
+cover <- benthiccover |> ungroup() |> rename(taxon = coralSpecies)
+baseline <- baseline |> rename(taxon = coralSpecies)
+scoped <- scoped |> rename(taxon = coralSpecies)
+yeargroup_observed <- species_yeargroup_observed |> rename(taxon = coralSpecies)
 ```
 
-## Step 8 — Fit the model
-
-The model predicts log10 percent cover from year, commonness, reproductive mode, and every interaction among them. Common and broadcaster are the reference levels, so the year term is the trend for common broadcasters, and the interactions measure how the other groups differ from it.
-
-```{r step8-fit-vinps}
-#| code-summary: "Step 8 code: fit the three-way interaction model"
-model_full <- lm(perccoverLog ~ yearind * category * Reproductive_mode, data = analysis_data)
-```
-
-## Step 9 — Robust standard errors
-
-The residual variance is larger for the abundant groups than for the sparse groups, so ordinary standard errors would misstate the uncertainty. The analysis replaces them with HC3 heteroscedasticity-consistent standard errors, computed from a sandwich covariance matrix. Every standard error, p-value, and confidence interval below uses this robust covariance.
-
-```{r step9-robust-vinps}
-#| code-summary: "Step 9 code: HC3 robust covariance and coefficient table"
-vcov_hc3 <- sandwich::vcovHC(model_full, type = "HC3")
-coef_robust <- broom::tidy(lmtest::coeftest(model_full, vcov = vcov_hc3))
-```
-
-## Step 10 — Group-specific slopes
-
-The four group trends are linear combinations of the model coefficients. The common-broadcaster slope is the year term. Each other group adds the interactions that apply to it. The standard error of each slope comes from the robust covariance, so the uncertainty carries through. Annual percent change back-transforms the log10 slope into a yearly rate.
-
-```{r step10-slopes-vinps}
-#| code-summary: "Step 10 code: derive the four group slopes"
-group_slope <- function(terms) {
-  L <- setNames(rep(0, length(coef(model_full))), names(coef(model_full)))
-  L[terms] <- 1
-  est <- sum(L * coef(model_full))
-  se <- sqrt(as.numeric(t(L) %*% vcov_hc3 %*% L))
-  tibble(Slope = est, SE = se, `Annual % change` = 100 * (10^est - 1),
-         `P-value` = 2 * pt(-abs(est / se), df = df.residual(model_full)))
-}
-group_slopes <- bind_rows(
-  "Common broadcaster" = group_slope("yearind"),
-  "Rare broadcaster"   = group_slope(c("yearind", "yearind:categoryRare")),
-  "Common brooder"     = group_slope(c("yearind", "yearind:Reproductive_modeBrooder")),
-  "Rare brooder"       = group_slope(c("yearind", "yearind:categoryRare",
-                                       "yearind:Reproductive_modeBrooder",
-                                       "yearind:categoryRare:Reproductive_modeBrooder")),
-  .id = "Group"
-)
-```
-
-## Step 11 — Figure: abundance distribution and temporal trends
-
-The figure pairs the baseline abundance distribution with the temporal trends. The left panel ranks species by baseline cover and colors each by group. The right panel shows site-level group mean cover over time on a log scale, with a linear fit per group.
-
-```{r fig-vinps}
-#| code-summary: "Step 11 code: build the two-panel figure"
-#| fig-width: 11
-#| fig-height: 5.5
-#| fig-cap: "VINPS. Left: baseline abundance distribution, species ranked by mean baseline cover, colored by commonness and reproductive mode. Right: site-level group mean cover over time on a log scale, with per-group linear fits."
-sad_df <- baseline |>
-  filter(meancov > 0) |>
-  mutate(coralSpecies = factor(coralSpecies, levels = rev(baseline$coralSpecies[order(baseline$rank)])),
-         grp = interaction(commonness, Reproductive_mode))
-p_sad <- ggplot(sad_df, aes(coralSpecies, meancov, fill = grp)) +
-  geom_col(width = 0.8) +
-  scale_fill_manual(values = palette_grp, labels = label_grp, name = NULL, drop = FALSE) +
-  coord_flip() +
-  labs(x = NULL, y = "Mean baseline percent cover", title = "Baseline abundance") +
-  theme_classic(base_size = 11) +
-  theme(legend.position = "top", axis.text.y = element_text(face = "italic", size = 8))
-
-trend_df <- analysis_data |> mutate(grp = interaction(category, Reproductive_mode))
-p_trend <- ggplot(trend_df, aes(year, perccover, color = grp, fill = grp)) +
-  geom_jitter(shape = 21, color = "black", alpha = 0.2, width = 0.25, height = 0, show.legend = FALSE) +
-  geom_smooth(method = "lm", formula = y ~ x, se = TRUE, alpha = 0.15, linewidth = 0.8) +
-  scale_color_manual(values = palette_grp, labels = label_grp, name = NULL, drop = FALSE) +
-  scale_fill_manual(values = palette_grp, labels = label_grp, name = NULL, drop = FALSE) +
-  scale_y_log10() + annotation_logticks(sides = "l", color = "grey70") +
-  labs(x = "Year", y = "Percent cover (log scale)", title = "Temporal trends") +
-  theme_classic(base_size = 11) +
-  theme(legend.position = "top", axis.text.x = element_text(angle = 45, hjust = 1))
-
-p_sad + p_trend
-```
-
-## Step 12 — Table: model coefficients
-
-The table reports the model coefficients with HC3 robust standard errors and p-values. Bold marks terms significant at p less than 0.05.
-
-```{r tbl-vinps-coef}
-#| code-summary: "Step 12 code: format the coefficient table and the group slopes"
-term_labels <- c(
-  "(Intercept)" = "Intercept", "yearind" = "Year",
-  "categoryRare" = "Rarity", "Reproductive_modeBrooder" = "Repro. mode (brooder)",
-  "yearind:categoryRare" = "Year x Rarity", "yearind:Reproductive_modeBrooder" = "Year x Repro. mode",
-  "categoryRare:Reproductive_modeBrooder" = "Rarity x Repro. mode",
-  "yearind:categoryRare:Reproductive_modeBrooder" = "Year x Rarity x Repro. mode"
-)
-coef_tbl <- coef_robust |>
-  transmute(Predictor = term_labels[term],
-            `Estimate (SE)` = sprintf("%.3f (%.3f)", estimate, std.error),
-            `P-value` = ifelse(p.value < 0.001, "< 0.001", sprintf("%.3f", p.value)),
-            .sig = p.value < 0.05)
-
-kbl(coef_tbl |> select(-.sig), align = c("l", "r", "r"),
-    caption = "Table 1 (VINPS). Linear-model coefficients with HC3 robust standard errors.") |>
-  kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) |>
-  row_spec(which(coef_tbl$.sig), bold = TRUE)
-```
-
-```{r tbl-vinps-slopes}
-#| code-summary: "Step 12 code: the four group slopes"
-group_slopes |>
-  mutate(Slope = sprintf("%.4f", Slope), SE = sprintf("%.4f", SE),
-         `Annual % change` = sprintf("%.2f", `Annual % change`),
-         `P-value` = ifelse(`P-value` < 0.001, "< 0.001", sprintf("%.3f", `P-value`))) |>
-  kbl(align = c("l", "r", "r", "r", "r"),
-      caption = "Group-specific temporal slopes estimated by Wald tests on linear combinations of model coefficients. The annual percent change is calculated as (10^slope - 1) x 100. P-values test the null hypothesis that the total temporal slope equals zero (H0: slope = 0). Common Broadcasters are the reference group; their slope and p-value come directly from the Year coefficient.") |>
-  kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
-```
-
-## Step 13 — Table: full descriptive statistics per species
-
-The coefficient table reports the fitted trends. This table steps back to the species themselves and reports, for every taxon in the baseline community, how abundant and how widespread it was at the start of the record and how that changed by the end. Three complementary measures separate the different ways a species can decline. Cover is the mean percent cover across the species range. Occupancy is the proportion of surveyed sites where the species was present, so it tracks range contraction independent of local abundance. Local cover is the mean cover at the sites where the species was actually present, so it tracks thinning within the occupied range. A species can hold its occupancy while its local cover falls, or contract its range while staying dense where it persists; reporting both separates the two. Start values average over the baseline five-year group, and end values average over the last three years of the record. Occupancy counts a site only from the year it entered monitoring, so the denominator follows the site-by-site survey history rather than assuming every reef was watched from the first year.
-
-```{r tbl-vinps-descriptive}
-#| code-summary: "Step 13 code: per-species descriptive change-metrics table"
-source("../../_includes/_analysis_helpers.R")
-species_table <- compute_change_metrics(benthiccover, baseline, sitedat, earliest_year_group, "coralSpecies")
-
-.end_yrs <- (max(benthiccover$year) - 2):max(benthiccover$year)
-.desc_tbl <- species_table |>
-  arrange(rank_start) |>
-  transmute(
-    Species = taxon,
-    `Repro. mode` = mode,
-    Commonness = commonness,
-    `Start rank` = rank_start,
-    `End rank` = ifelse(is.na(rank_end), "-", as.character(rank_end)),
-    `Start cover (%)` = sprintf("%.2f", cover_start),
-    `End cover (%)` = ifelse(is.na(cover_end), "-", sprintf("%.2f", cover_end)),
-    `Start occ. (%)` = sprintf("%.1f", occ_start),
-    `End occ. (%)` = sprintf("%.1f", occ_end),
-    `Start local cover (%)` = ifelse(is.na(ext_start), "-", sprintf("%.2f", ext_start)),
-    `End local cover (%)` = ifelse(is.na(ext_end), "-", sprintf("%.2f", ext_end)),
-    .common = commonness == "Common"
-  )
-kbl(.desc_tbl |> select(-.common), align = c("l", "l", "l", rep("r", 8)),
-    caption = sprintf(
-      "Descriptive statistics for coral species in the VINPS monitoring program. Species are ordered by their rank in the baseline period. Reproductive Mode ('Repro. Mode') indicates reproductive strategy. Rows in bold signify common species, determined by the top 90%% cumulative cover threshold during the baseline period (%s). Start Cover (%%), Start Occupancy (Start Occup. (%%)), Start Local cover (%%), and Start Rank are metrics from the baseline period. End Cover (%%), End Occupancy (End Occup. (%%)), End Local cover (%%), and End Rank are metrics for the recent period (%d-%d).",
-      earliest_year_group, min(.end_yrs), max(.end_yrs))) |>
-  kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) |>
-  column_spec(1, italic = TRUE) |>
-  row_spec(which(.desc_tbl$.common), bold = TRUE)
-```
-
-## Step 14 — Save the analysis objects
-
-The analysis objects are written to a timestamped RData file under `data/rdata/`, tagged with the program and the version (as published or updated) so the two ranges never overwrite each other. The manuscript-values page loads the most recent file for each program and version and reads every derived number from these saved objects, rather than repeating the computation. The derived CSVs written elsewhere are left unchanged.
-
-```{r save-rdata-vinps}
-#| code-summary: "Step 14 code: save the key objects to a timestamped RData"
-#| include: false
-if (!exists("version")) version <- "unversioned"
-rdata_file <- save_program_rdata(program, version, list(
-  baseline = baseline, analysis_data = analysis_data, model_full = model_full,
-  vcov_hc3 = vcov_hc3, coef_robust = coef_robust, group_slopes = group_slopes,
-  species_table = species_table, pub_range = pub_range, program = program,
-  taxon_level = taxon_level, version = version, earliest_year_group = earliest_year_group
-))
-```
-
-## Step 15 — SI table: taxa excluded from the trend analysis
-
-The trend model runs only on species that were part of the baseline community, so that a modeled slope reflects a species present at the outset rather than one that arrived mid-record. Some species were observed at least once during the record but not during the baseline period, or could not be assigned a reproductive mode; those are held out of the trend analysis and listed here with the year each was first observed.
-
-```{r tbl-vinps-excluded}
-#| code-summary: "Step 15 code: taxa observed but absent from the baseline community"
-.excl <- excluded_taxa_table(species_yeargroup_observed, baseline$coralSpecies, "coralSpecies")
-kbl(.excl, align = c("l", "r"),
-    caption = "Taxa excluded from trend analyses because they were not recorded during the baseline period (2001–2005 for TCRMP and VINPS; 1992–1996 for CSUN). For each taxon, the program and year of first observation at shallow monitoring sites are shown. CSUN taxa are at the genus level; TCRMP and VINPS taxa are at the species level.") |>
-  kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) |>
-  column_spec(1, italic = TRUE)
-```
-
-## Step 16 — SI figure: model diagnostics
-
-The coefficient table uses HC3 robust standard errors because the residual variance is not constant across groups. These diagnostic panels show why. Residuals versus fitted values reveal the unequal spread, the normal Q-Q plot shows the tails, and the residual distribution summarizes the whole. The robust standard errors used throughout the analysis are the response to exactly this structure.
-
-```{r fig-vinps-diagnostics}
-#| code-summary: "Step 16 code: model diagnostics from the fitted model"
-#| fig-width: 11
-#| fig-height: 3.5
-#| fig-cap: "Diagnostic plots for linear models of log₁₀-transformed coral cover. Models were fit independently for (A-C) TCRMP species-level data, (D-F) VINPS species-level data, and (G-I) CSUN genus-level data. Columns from left to right display: Residuals versus fitted values plots, which are used to assess linearity of relationships and homogeneity of variance (homoscedasticity); Normal Q-Q (quantile-quantile) plots of standardized residuals, used to assess the normality of the residuals by comparing their distribution to a theoretical normal distribution; and Histograms of standardized residuals with an overlaid kernel density estimate (blue line), providing a visual representation of the distribution of residuals, further aiding in the assessment of normality."
-model_diagnostics_plot(model_full)
-```
+{{< include /_includes/_analysis_models.qmd >}}
