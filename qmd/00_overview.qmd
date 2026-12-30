@@ -9,7 +9,7 @@ subtitle: "About this study"
 
 This site accompanies the manuscript above. We tested how reproductive mode and rarity relate to long-term trajectories of coral populations in the U.S. Virgin Islands. The site holds four analyses, one for each monitoring program. TCRMP, VINPS, and CSUN measure coral cover, and the octocoral program measures octocoral colony density.
 
-We found that cover of broadcast spawners changed by −7% to −2% per year and cover of brooders by −2% to +3% per year. Common and rare taxa declined in cover by equal proportions. At current rates, brooding corals may overtake broadcasting corals in cover by 2033. The [Conclusions](06_interactive.qmd) page gives the main figures and Table 1.
+We found that cover of broadcast spawners declined by 2% to 7% per year, and cover of brooders declined by as much as 2% per year at some sites and increased by as much as 3% per year at others. Common and rare taxa declined in cover by equal proportions. At current rates, brooding corals may overtake broadcasting corals in cover by 2033. The [Conclusions](06_interactive.qmd) page gives the main figures and Table 1.
 
 The coral-cover data behind the TCRMP, VINPS, and CSUN analyses come from the Reef Code benthic cover section. TCRMP and VINPS use the species-level file ([coral species cover download]({{< var data-source-species >}})), and CSUN uses the genus-level file ([coral genera cover download]({{< var data-source-genera >}})).
 
